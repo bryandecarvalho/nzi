@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# Teste local do NZI (nao toca em servidores): usa arquivos temporarios e stub de systemctl.
+set -uo pipefail
+R="$(cd "$(dirname "$0")/.." && pwd)"
+T="$(mktemp -d)"
+pass=0; fail=0
+ok()   { echo "  PASS  $1"; pass=$((pass+1)); }
+bad()  { echo "  FAIL  $1"; fail=$((fail+1)); }
+chk()  { if eval "$2"; then ok "$1"; else bad "$1"; fi; }
+
+echo "== sintaxe (bash -n)"
+for f in "$R"/install.sh "$R"/conf/*.sh "$R"/lib/*.sh; do bash -n "$f" && ok "$(basename $f)" || bad "$(basename $f)"; done
+
+echo "== config: strings geradas"
+( source "$R/conf/config.sh"
+  [[ "$ZABBIX_SERVER" == "177.101.144.42,177.101.144.43,177.101.156.68,177.101.156.69" ]] && echo OK1
+  [[ "$ZABBIX_SERVER_ACTIVE" == "177.101.144.42;177.101.144.43;177.101.156.68;177.101.156.69" ]] && echo OK2 ) > "$T/cfg.out"
+chk "Server separado por virgula"       "grep -q OK1 $T/cfg.out"
+chk "ServerActive separado por ponto e virgula" "grep -q OK2 $T/cfg.out"
+
+load() {
+  set +u
+  source "$R/conf/config.sh"; source "$R/lib/colors.sh"; source "$R/lib/functions.sh"
+  source "$R/lib/configure.sh"; source "$R/lib/connectivity.sh"
+  set -u
+  systemctl() { return 0; }          # stub: nada de systemd real
+  sleep() { :; }
+}
+
+echo "== reconfigure: arquivo no formato antigo"
+cat > "$T/a.conf" <<'EOF'
+# Server=127.0.0.1
+Server=node01.centralserver.com.br,node02.centralserver.com.br
+ServerActive=node01.centralserver.com.br,node02.centralserver.com.br
+Hostname=meu-host
+LogFile=/var/log/zabbix/zabbix_agentd.log
+EOF
+cp -p "$T/a.conf" "$T/a.orig"
+( load; export NZI_CONF="$T/a.conf"; DRY_RUN=yes; reconfigure_agent ) > "$T/dry.out" 2>&1
+chk "dry-run nao altera o arquivo"      "cmp -s $T/a.conf $T/a.orig"
+chk "dry-run avisa que nada foi feito"  "grep -q 'Dry-run' $T/dry.out"
+( load; export NZI_CONF="$T/a.conf"; DRY_RUN=no; reconfigure_agent ) > "$T/run.out" 2>&1
+chk "Server atualizado"        "grep -qx 'Server=177.101.144.42,177.101.144.43,177.101.156.68,177.101.156.69' $T/a.conf"
+chk "ServerActive atualizado"  "grep -qx 'ServerActive=177.101.144.42;177.101.144.43;177.101.156.68;177.101.156.69' $T/a.conf"
+chk "Hostname preservado"      "grep -qx 'Hostname=meu-host' $T/a.conf"
+chk "demais linhas preservadas" "grep -qx 'LogFile=/var/log/zabbix/zabbix_agentd.log' $T/a.conf"
+chk "backup criado"            "ls $T/a.conf.bak.* >/dev/null 2>&1"
+chk "backup igual ao original" "cmp -s \$(ls $T/a.conf.bak.* | head -1) $T/a.orig"
+cp -p "$T/a.conf" "$T/a.after1"
+( load; export NZI_CONF="$T/a.conf"; DRY_RUN=no; reconfigure_agent ) > "$T/run2.out" 2>&1
+chk "idempotente (2a execucao nao muda nada)" "cmp -s $T/a.conf $T/a.after1"
+chk "2a execucao informa que ja esta configurado" "grep -q 'já está configurado' $T/run2.out"
+
+echo "== set_conf_param: casos de borda"
+printf '# ServerActive=127.0.0.1\nLogFile=/x\n' > "$T/b.conf"
+( load; set_conf_param ServerActive "A;B" "$T/b.conf" )
+chk "insere abaixo da linha comentada" "[[ \$(grep -n '^ServerActive=A;B' $T/b.conf | cut -d: -f1) == 2 ]]"
+printf 'LogFile=/x\n' > "$T/c.conf"
+( load; set_conf_param Server "1.1.1.1" "$T/c.conf" )
+chk "acrescenta quando nao existe"     "grep -qx 'Server=1.1.1.1' $T/c.conf"
+printf 'Hostname=Zabbix server\nHostname=node01\n' > "$T/d.conf"
+( load; set_conf_param Hostname "novo" "$T/d.conf" )
+chk "linhas duplicadas ficam iguais"   "[[ \$(grep -c '^Hostname=novo$' $T/d.conf) == 2 ]]"
+
+echo "== configure_agent (instalacao): usa o hostname escolhido"
+printf '# Server=127.0.0.1\nServer=127.0.0.1\nServerActive=127.0.0.1\nHostname=Zabbix server\n' > "$T/e.conf"
+( load; export NZI_CONF="$T/e.conf"; HOSTNAME_ZABBIX="host-escolhido"; configure_agent ) > "$T/inst.out" 2>&1
+chk "Hostname = o escolhido no menu"   "grep -qx 'Hostname=host-escolhido' $T/e.conf"
+chk "Server gravado na instalacao"     "grep -qx 'Server=177.101.144.42,177.101.144.43,177.101.156.68,177.101.156.69' $T/e.conf"
+
+echo "== install.sh: argumentos"
+chk "--version"                "bash $R/install.sh --version | grep -q '1.1.0'"
+chk "--help lista --reconfigure" "bash $R/install.sh --help | grep -q -- '--reconfigure'"
+chk "opcao invalida falha"     "! bash $R/install.sh --xyz >/dev/null 2>&1"
+chk "--dry-run sozinho falha"  "! bash $R/install.sh --dry-run >/dev/null 2>&1"
+
+echo "== connectivity: nao interrompe e termina com sucesso"
+( load; check_connectivity ) > "$T/conn.out" 2>&1
+chk "check_connectivity retorna 0" "( load; check_connectivity ) >/dev/null 2>&1"
+
+rm -rf "$T"
+echo "----"; echo "PASS=$pass FAIL=$fail"; [[ $fail -eq 0 ]]
