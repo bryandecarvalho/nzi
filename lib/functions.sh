@@ -38,7 +38,7 @@ sep_char() {
 
 separator() {
 
-    printf '%*s\n' 66 '' | tr ' ' "$(sep_char '═' '=')\"
+    printf '%*s\n' 66 '' | tr ' ' "$(sep_char '═' '=')"
 
 }
 
@@ -48,7 +48,7 @@ separator() {
 
 line() {
 
-    printf '%*s\n' 66 '' | tr ' ' "$(sep_char '─' '-')\"
+    printf '%*s\n' 66 '' | tr ' ' "$(sep_char '─' '-')"
 
 }
 

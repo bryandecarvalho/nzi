@@ -129,5 +129,6 @@ chk "--hostname invalido falha"        "{ bash \"$R/install.sh\" --yes \"--hostn
 chk "sem servidor alcancavel: acusa problema" "grep -q RC=1 $T/ts4.out"
 ( load; LANG=C; LC_ALL=; LC_CTYPE=; separator ) > "$T/sep.out"
 chk "separador ASCII sem UTF-8"           "grep -q ^=== $T/sep.out"
+chk "separador tem 66 caracteres"         "[[ $(head -1 $T/sep.out | tr -d \"\\n\" | wc -c) -eq 66 ]]"
 
 echo "----"; echo "PASS=$pass FAIL=$fail"; [[ $fail -eq 0 ]]
