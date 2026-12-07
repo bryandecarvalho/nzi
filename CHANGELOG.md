@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.4.0]
+
+### Adicionado
+- `--troubleshoot`: diagnóstico sem alterar nada (versão instalada x esperada, agente clássico, serviço,
+  Server/ServerActive, Hostname, `zabbix_agent2 -T`, porta 10050, rede e erros do journal). Sai com 1 se achar problema.
+- `--repair`: troca o Agent2 de versão errada pela certa (com backup da configuração), reinstala se a versão
+  estiver certa, reaplica repositório, plugins, configuração, firewall e serviço, mantendo o Hostname. Aceita `--hostname=`.
+- Menu: opções Diagnóstico e Reparar no lugar de "Ferramentas (em breve)".
+
+### Corrigido
+- RPM com `zabbix-release` de outra versão (ex.: 6.0) não era trocado.
+
 ## [1.3.0]
 
 ### Adicionado

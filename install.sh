@@ -35,6 +35,7 @@ source "${BASE_DIR}/lib/connectivity.sh"
 source "${BASE_DIR}/lib/firewall.sh"
 source "${BASE_DIR}/lib/service.sh"
 source "${BASE_DIR}/lib/summary.sh"
+source "${BASE_DIR}/lib/maintenance.sh"
 
 ########################################
 # Ajuda
@@ -48,14 +49,18 @@ ${SCRIPT_NAME} ${SCRIPT_VERSION}
 Uso:
   sudo ./install.sh                          Instalação completa (interativa)
   sudo ./install.sh --yes [--hostname=NOME]  Instalação completa sem perguntas (uso em lote)
+  sudo ./install.sh --troubleshoot           Diagnostica o agente (não altera nada)
+  sudo ./install.sh --repair                 Corrige versão errada, configuração, firewall e serviço
   sudo ./install.sh --reconfigure            Atualiza Server/ServerActive de um agente já instalado
   sudo ./install.sh --reconfigure --dry-run  Mostra o que seria alterado, sem alterar nada
 
 Opções:
   --reconfigure   Reconfigura o agente existente (backup + reinício + reversão automática)
   --dry-run       Somente com --reconfigure: não altera nada
+  --troubleshoot  Diagnóstico: versão, serviço, configuração, porta, rede e erros recentes
+  --repair        Reparo: reinstala na versão certa e reaplica configuração (mantém o Hostname)
   -y, --yes       Instalação completa sem perguntas
-  --hostname=X    Somente com --yes: Hostname do agente (padrão: hostname da máquina)
+  --hostname=X    Com --yes ou --repair: Hostname do agente (padrão: hostname da máquina)
   -v, --version   Mostra a versão
   -h, --help      Mostra esta ajuda
 
@@ -80,6 +85,14 @@ parse_args() {
 
             --reconfigure)
                 MODE="reconfigure"
+                ;;
+
+            --troubleshoot)
+                MODE="troubleshoot"
+                ;;
+
+            --repair)
+                MODE="repair"
                 ;;
 
             --dry-run)
@@ -120,10 +133,24 @@ parse_args() {
         exit 1
     fi
 
-    if [[ -n "${HOSTNAME_ARG}" && "${ASSUME_YES}" != "yes" ]]; then
-        echo "--hostname só pode ser usado junto com --yes." >&2
+    if [[ -n "${HOSTNAME_ARG}" && "${ASSUME_YES}" != "yes" && "${MODE}" != "repair" ]]; then
+        echo "--hostname só pode ser usado junto com --yes ou --repair." >&2
         exit 1
     fi
+
+}
+
+########################################
+# Modos que não são instalação (só retornam se MODE=install)
+########################################
+
+run_maintenance_mode() {
+
+    case "${MODE}" in
+        reconfigure)  reconfigure_agent;  exit 0 ;;
+        troubleshoot) troubleshoot_agent; exit $? ;;
+        repair)       repair_agent;       exit $? ;;
+    esac
 
 }
 
@@ -141,13 +168,7 @@ main() {
     exec > >(tee -a "${LOG_FILE}") 2>&1
     echo "===== $(date '+%F %T') ${SCRIPT_NAME} ${SCRIPT_VERSION} $* ====="
 
-    if [[ "${MODE}" == "reconfigure" ]]; then
-
-        reconfigure_agent
-
-        exit 0
-
-    fi
+    run_maintenance_mode
 
     banner
 
@@ -169,6 +190,8 @@ main() {
         fi
 
         select_install_mode
+
+        run_maintenance_mode
 
         ask_hostname
 

@@ -10,7 +10,7 @@ if command -v apt-get >/dev/null; then
 fi
 
 source "$R/conf/config.sh"; source "$R/conf/repos.sh"
-for f in colors functions menus installer plugins configure; do source "$R/lib/$f.sh"; done
+for f in colors functions menus installer plugins configure maintenance; do source "$R/lib/$f.sh"; done
 
 detect_os
 select_zabbix_version
@@ -25,4 +25,5 @@ grep -qx "ServerActive=${ZABBIX_SERVER_ACTIVE}" "$conf"
 grep -qx "Hostname=e2e-teste" "$conf"
 mkdir -p /run/zabbix   # no servidor o systemd cria; no contêiner não
 zabbix_agent2 -T -c "$conf" >/dev/null   # o próprio agente valida o arquivo
+[[ "$(agent2_version)" == "${ZABBIX_VERSION}" ]]   # detecção de versão usada no --troubleshoot/--repair
 echo "E2E OK: ${OS} ${OS_VERSION}"

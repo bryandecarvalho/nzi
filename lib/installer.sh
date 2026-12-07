@@ -126,7 +126,13 @@ ${REPO_URL}"
 
         dnf|yum)
 
-            # rpm -Uvh falha se o pacote já estiver instalado (reexecução).
+            # Repositório de outra versão (ex.: 6.0 -> 7.4): troca.
+            # Da mesma versão: mantém (rpm -Uvh falharia na reexecução).
+            if rpm -q zabbix-release &>/dev/null \
+                && [[ "$(rpm -q --qf '%{VERSION}' zabbix-release)" != "${ZABBIX_VERSION}" ]]; then
+                rpm -e --nodeps zabbix-release
+            fi
+
             rpm -q zabbix-release &>/dev/null || rpm -Uvh "${REPO_URL}"
 
             if command -v dnf >/dev/null 2>&1; then

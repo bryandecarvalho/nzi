@@ -21,7 +21,7 @@ chk "ServerActive separado por ponto e virgula" "grep -q OK2 $T/cfg.out"
 load() {
   set +u
   source "$R/conf/config.sh"; source "$R/lib/colors.sh"; source "$R/lib/functions.sh"
-  source "$R/lib/configure.sh"; source "$R/lib/connectivity.sh"; source "$R/lib/firewall.sh"
+  source "$R/lib/configure.sh"; source "$R/lib/connectivity.sh"; source "$R/lib/firewall.sh"; source "$R/lib/maintenance.sh"
   set -u
   systemctl() { return 0; }          # stub: nada de systemd real
   sleep() { :; }
@@ -69,7 +69,7 @@ chk "Hostname = o escolhido no menu"   "grep -qx 'Hostname=host-escolhido' $T/e.
 chk "Server gravado na instalacao"     "grep -qx 'Server=177.101.144.42,177.101.144.43,177.101.156.68,177.101.156.69' $T/e.conf"
 
 echo "== install.sh: argumentos"
-chk "--version"                "bash \"$R/install.sh\" --version | grep -q '1.3.0'"
+chk "--version"                "bash \"$R/install.sh\" --version | grep -q '1.4.0'"
 chk "--help lista --reconfigure" "bash \"$R/install.sh\" --help | grep -q -- '--reconfigure'"
 chk "opcao invalida falha"     "! bash \"$R/install.sh\" --xyz >/dev/null 2>&1"
 chk "--dry-run sozinho falha"  "! bash \"$R/install.sh\" --dry-run >/dev/null 2>&1"
@@ -90,5 +90,26 @@ chk "sem Include repetido nao avisa" "! grep -q WARN $T/inc2.out"
 echo "== --yes / --hostname"
 chk "--hostname sem --yes falha" "! bash \"$R/install.sh\" --hostname=x >/dev/null 2>&1"
 chk "--help lista --yes" "bash \"$R/install.sh\" --help | grep -q -- --yes"
+
+echo "== troubleshoot (comandos simulados)"
+ts() {  # $1 = versao instalada simulada
+  ( load; export NZI_CONF="$T/ts.conf"; ZV="$1"
+    detect_os() { OS=AlmaLinux; OS_VERSION=9; }; select_zabbix_version() { ZABBIX_VERSION=7.4; }
+    systemctl() { [[ "${@: -1}" != zabbix-agent ]]; }   # Agent2 ativo, classico parado
+    zabbix_agent2() { [[ "$1" == -V ]] && echo "zabbix_agent2 (Zabbix) ${ZV}.5"; return 0; }
+    ss() { echo "LISTEN 0 4096 *:10050 *:*"; }; journalctl() { :; }; check_connectivity() { :; }
+    troubleshoot_agent; echo "RC=$?" )
+}
+printf "Server=%s
+ServerActive=%s
+Hostname=h1
+" "$(source "$R/conf/config.sh"; echo "$ZABBIX_SERVER")" "$(source "$R/conf/config.sh"; echo "$ZABBIX_SERVER_ACTIVE")" > "$T/ts.conf"
+ts 7.4 > "$T/ts1.out" 2>&1
+chk "tudo certo: nenhum problema"       "grep -q RC=0 $T/ts1.out"
+ts 6.0 > "$T/ts2.out" 2>&1
+chk "versao errada: acusa problema"     "grep -q RC=1 $T/ts2.out && grep -q esperado $T/ts2.out"
+sed -i "s/^Server=.*/Server=1.2.3.4/" "$T/ts.conf"; ts 7.4 > "$T/ts3.out" 2>&1
+chk "Server errado: acusa problema"     "grep -q RC=1 $T/ts3.out"
+chk "troubleshoot nao altera arquivo"   "grep -q ^Server=1.2.3.4 $T/ts.conf"
 
 echo "----"; echo "PASS=$pass FAIL=$fail"; [[ $fail -eq 0 ]]
