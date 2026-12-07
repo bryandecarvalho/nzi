@@ -119,6 +119,6 @@ chk "aceita hostname normal"           "grep -q A $T/hn.out"
 chk "recusa | no hostname"             "grep -q B $T/hn.out"
 chk "recusa quebra de linha (injecao)" "grep -q C $T/hn.out"
 chk "recusa hostname vazio"            "grep -q D $T/hn.out"
-chk "--hostname invalido falha"        "bash \"$R/install.sh\" --yes \"--hostname=a|b\" 2>&1 | grep -q \"Hostname inv\""
+chk "--hostname invalido falha"        "{ bash \"$R/install.sh\" --yes \"--hostname=a|b\"; true; } 2>&1 | grep -q \"Hostname inv\""
 
 echo "----"; echo "PASS=$pass FAIL=$fail"; [[ $fail -eq 0 ]]
