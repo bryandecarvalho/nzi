@@ -152,7 +152,10 @@ configure_agent() {
 
     info "Configurando Zabbix Agent..."
 
-    detect_agent
+    # Na instalação o alvo é sempre o Agent2 recém-instalado (detect_agent
+    # escolheria o agente clássico se ele estivesse rodando).
+    AGENT_SERVICE="zabbix-agent2"
+    AGENT_CONF="${NZI_CONF:-/etc/zabbix/zabbix_agent2.conf}"
 
     backup_conf
 

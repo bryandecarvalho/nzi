@@ -69,10 +69,10 @@ chk "Hostname = o escolhido no menu"   "grep -qx 'Hostname=host-escolhido' $T/e.
 chk "Server gravado na instalacao"     "grep -qx 'Server=177.101.144.42,177.101.144.43,177.101.156.68,177.101.156.69' $T/e.conf"
 
 echo "== install.sh: argumentos"
-chk "--version"                "bash $R/install.sh --version | grep -q '1.1.0'"
-chk "--help lista --reconfigure" "bash $R/install.sh --help | grep -q -- '--reconfigure'"
-chk "opcao invalida falha"     "! bash $R/install.sh --xyz >/dev/null 2>&1"
-chk "--dry-run sozinho falha"  "! bash $R/install.sh --dry-run >/dev/null 2>&1"
+chk "--version"                "bash \"$R/install.sh\" --version | grep -q '1.1.0'"
+chk "--help lista --reconfigure" "bash \"$R/install.sh\" --help | grep -q -- '--reconfigure'"
+chk "opcao invalida falha"     "! bash \"$R/install.sh\" --xyz >/dev/null 2>&1"
+chk "--dry-run sozinho falha"  "! bash \"$R/install.sh\" --dry-run >/dev/null 2>&1"
 
 echo "== connectivity: nao interrompe e termina com sucesso"
 ( load; check_connectivity ) > "$T/conn.out" 2>&1

@@ -143,6 +143,8 @@ main() {
 
     select_install_mode
 
+    select_plugins
+
     ask_hostname
 
     show_summary

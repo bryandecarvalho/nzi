@@ -126,7 +126,8 @@ ${REPO_URL}"
 
         dnf|yum)
 
-            rpm -Uvh "${REPO_URL}"
+            # rpm -Uvh falha se o pacote já estiver instalado (reexecução).
+            rpm -q zabbix-release &>/dev/null || rpm -Uvh "${REPO_URL}"
 
             if command -v dnf >/dev/null 2>&1; then
                 dnf clean all
