@@ -23,5 +23,6 @@ conf=/etc/zabbix/zabbix_agent2.conf
 grep -qx "Server=${ZABBIX_SERVER}" "$conf"
 grep -qx "ServerActive=${ZABBIX_SERVER_ACTIVE}" "$conf"
 grep -qx "Hostname=e2e-teste" "$conf"
+mkdir -p /run/zabbix   # no servidor o systemd cria; no contêiner não
 zabbix_agent2 -T -c "$conf" >/dev/null   # o próprio agente valida o arquivo
 echo "E2E OK: ${OS} ${OS_VERSION}"
