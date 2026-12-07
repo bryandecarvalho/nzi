@@ -69,7 +69,7 @@ chk "Hostname = o escolhido no menu"   "grep -qx 'Hostname=host-escolhido' $T/e.
 chk "Server gravado na instalacao"     "grep -qx 'Server=177.101.144.42,177.101.144.43,177.101.156.68,177.101.156.69' $T/e.conf"
 
 echo "== install.sh: argumentos"
-chk "--version"                "bash \"$R/install.sh\" --version | grep -q '1.4.1'"
+chk "--version"                "bash \"$R/install.sh\" --version | grep -q '1.4.2'"
 chk "--help lista --reconfigure" "bash \"$R/install.sh\" --help | grep -q -- '--reconfigure'"
 chk "opcao invalida falha"     "! bash \"$R/install.sh\" --xyz >/dev/null 2>&1"
 chk "--dry-run sozinho falha"  "! bash \"$R/install.sh\" --dry-run >/dev/null 2>&1"
@@ -97,7 +97,7 @@ ts() {  # $1 = versao instalada simulada
     detect_os() { OS=AlmaLinux; OS_VERSION=9; }; select_zabbix_version() { ZABBIX_VERSION=7.4; }
     systemctl() { [[ "${!#}" != zabbix-agent ]]; }   # Agent2 ativo, classico parado
     zabbix_agent2() { [[ "$1" == -V ]] && echo "zabbix_agent2 (Zabbix) ${ZV}.5"; return 0; }
-    ss() { echo "LISTEN 0 4096 *:10050 *:*"; }; journalctl() { :; }; check_connectivity() { :; }
+    ss() { echo "LISTEN 0 4096 *:10050 *:*"; }; journalctl() { :; }; check_connectivity() { NZI_REACHABLE=1; }
     troubleshoot_agent; echo "RC=$?" )
 }
 printf "Server=%s
@@ -120,5 +120,14 @@ chk "recusa | no hostname"             "grep -q B $T/hn.out"
 chk "recusa quebra de linha (injecao)" "grep -q C $T/hn.out"
 chk "recusa hostname vazio"            "grep -q D $T/hn.out"
 chk "--hostname invalido falha"        "{ bash \"$R/install.sh\" --yes \"--hostname=a|b\"; true; } 2>&1 | grep -q \"Hostname inv\""
+
+( load; check_connectivity() { NZI_REACHABLE=0; }; export NZI_CONF="$T/ts.conf"
+  detect_os() { OS=Ubuntu; OS_VERSION=24.04; }; select_zabbix_version() { ZABBIX_VERSION=7.4; }
+  systemctl() { [[ "${!#}" != zabbix-agent ]]; }; zabbix_agent2() { [[ "$1" == -V ]] && echo "x 7.4.5"; return 0; }
+  ss() { echo "LISTEN 0 4096 *:10050 *:*"; }; journalctl() { :; }
+  troubleshoot_agent; echo "RC=$?" ) > "$T/ts4.out" 2>&1
+chk "sem servidor alcancavel: acusa problema" "grep -q RC=1 $T/ts4.out"
+( load; LANG=C; LC_ALL=; LC_CTYPE=; separator ) > "$T/sep.out"
+chk "separador ASCII sem UTF-8"           "grep -q ^=== $T/sep.out"
 
 echo "----"; echo "PASS=$pass FAIL=$fail"; [[ $fail -eq 0 ]]

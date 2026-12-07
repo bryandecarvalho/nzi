@@ -19,12 +19,26 @@ check_root() {
 }
 
 ########################################
+# Terminal sem UTF-8 mostra ═ como ▒: usa ASCII nesse caso
+########################################
+
+sep_char() {
+
+    if [[ "${LC_ALL:-${LC_CTYPE:-${LANG:-}}}" =~ [Uu][Tt][Ff]-?8 ]]; then
+        echo "$1"
+    else
+        echo "$2"
+    fi
+
+}
+
+########################################
 # Separador Principal
 ########################################
 
 separator() {
 
-    printf '%*s\n' 66 '' | tr ' ' '═'
+    printf '%*s\n' 66 '' | tr ' ' "$(sep_char '═' '=')\"
 
 }
 
@@ -34,7 +48,7 @@ separator() {
 
 line() {
 
-    printf '%*s\n' 66 '' | tr ' ' '─'
+    printf '%*s\n' 66 '' | tr ' ' "$(sep_char '─' '-')\"
 
 }
 
