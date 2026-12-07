@@ -21,7 +21,7 @@ chk "ServerActive separado por ponto e virgula" "grep -q OK2 $T/cfg.out"
 load() {
   set +u
   source "$R/conf/config.sh"; source "$R/lib/colors.sh"; source "$R/lib/functions.sh"
-  source "$R/lib/configure.sh"; source "$R/lib/connectivity.sh"
+  source "$R/lib/configure.sh"; source "$R/lib/connectivity.sh"; source "$R/lib/firewall.sh"
   set -u
   systemctl() { return 0; }          # stub: nada de systemd real
   sleep() { :; }
@@ -69,7 +69,7 @@ chk "Hostname = o escolhido no menu"   "grep -qx 'Hostname=host-escolhido' $T/e.
 chk "Server gravado na instalacao"     "grep -qx 'Server=177.101.144.42,177.101.144.43,177.101.156.68,177.101.156.69' $T/e.conf"
 
 echo "== install.sh: argumentos"
-chk "--version"                "bash \"$R/install.sh\" --version | grep -q '1.1.0'"
+chk "--version"                "bash \"$R/install.sh\" --version | grep -q '1.2.0'"
 chk "--help lista --reconfigure" "bash \"$R/install.sh\" --help | grep -q -- '--reconfigure'"
 chk "opcao invalida falha"     "! bash \"$R/install.sh\" --xyz >/dev/null 2>&1"
 chk "--dry-run sozinho falha"  "! bash \"$R/install.sh\" --dry-run >/dev/null 2>&1"
@@ -79,4 +79,12 @@ echo "== connectivity: nao interrompe e termina com sucesso"
 chk "check_connectivity retorna 0" "( load; check_connectivity ) >/dev/null 2>&1"
 
 rm -rf "$T"
+echo "== includes: Server repetido em zabbix_agent2.d"
+mkdir -p "$T/inc/zabbix_agent2.d"; echo "Server=1.2.3.4" > "$T/inc/zabbix_agent2.d/x.conf"; : > "$T/inc/zabbix_agent2.conf"
+( load; AGENT_CONF="$T/inc/zabbix_agent2.conf"; check_includes ) > "$T/inc.out" 2>&1
+chk "avisa Server em arquivo de Include" "grep -q x.conf $T/inc.out"
+rm "$T/inc/zabbix_agent2.d/x.conf"
+( load; AGENT_CONF="$T/inc/zabbix_agent2.conf"; check_includes ) > "$T/inc2.out" 2>&1
+chk "sem Include repetido nao avisa" "! grep -q WARN $T/inc2.out"
+
 echo "----"; echo "PASS=$pass FAIL=$fail"; [[ $fail -eq 0 ]]

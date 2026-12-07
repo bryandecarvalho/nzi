@@ -133,7 +133,7 @@ install_plugins() {
     for pkg in "${pkgs[@]}"; do
 
         # Plugin indisponível na versão/distro não pode abortar a instalação.
-        if ! "${PACKAGE_MANAGER}" install -y "${pkg}"; then
+        if ! "${PACKAGE_MANAGER/#apt/apt-get}" install -y "${pkg}"; then
             warning "Plugin ${pkg} não disponível neste sistema. Ignorado."
         fi
 

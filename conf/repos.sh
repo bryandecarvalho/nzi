@@ -68,6 +68,8 @@ ZABBIX_REPOS["centos:7"]="https://repo.zabbix.com/zabbix/6.0/rhel/7/x86_64/zabbi
 
 ZABBIX_REPOS["ubuntu:22.04"]="https://repo.zabbix.com/zabbix/7.4/release/ubuntu/pool/main/z/zabbix-release/zabbix-release_latest+ubuntu22.04_all.deb"
 
+ZABBIX_REPOS["ubuntu:26.04"]="https://repo.zabbix.com/zabbix/7.4/release/ubuntu/pool/main/z/zabbix-release/zabbix-release_latest+ubuntu26.04_all.deb"
+
 ZABBIX_REPOS["ubuntu:24.04"]="https://repo.zabbix.com/zabbix/7.4/release/ubuntu/pool/main/z/zabbix-release/zabbix-release_latest+ubuntu24.04_all.deb"
 
 ########################################
@@ -77,3 +79,5 @@ ZABBIX_REPOS["ubuntu:24.04"]="https://repo.zabbix.com/zabbix/7.4/release/ubuntu/
 ZABBIX_REPOS["debian:11"]="https://repo.zabbix.com/zabbix/7.4/release/debian/pool/main/z/zabbix-release/zabbix-release_latest+debian11_all.deb"
 
 ZABBIX_REPOS["debian:12"]="https://repo.zabbix.com/zabbix/7.4/release/debian/pool/main/z/zabbix-release/zabbix-release_latest+debian12_all.deb"
+
+ZABBIX_REPOS["debian:13"]="https://repo.zabbix.com/zabbix/7.4/release/debian/pool/main/z/zabbix-release/zabbix-release_latest+debian13_all.deb"

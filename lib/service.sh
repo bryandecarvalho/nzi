@@ -15,6 +15,18 @@ start_service() {
     systemctl daemon-reload
 
     #
+    # O agente clássico usa a mesma porta 10050: o Agent2 não sobe junto com ele
+    #
+
+    if systemctl is-active --quiet zabbix-agent 2>/dev/null \
+        || systemctl is-enabled --quiet zabbix-agent 2>/dev/null; then
+
+        warning "Zabbix Agent clássico encontrado: parando e desativando (o Agent2 o substitui)."
+        systemctl disable --now zabbix-agent >/dev/null 2>&1 || true
+
+    fi
+
+    #
     # Habilita na inicialização
     #
 

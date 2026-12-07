@@ -139,12 +139,14 @@ ${REPO_URL}"
 
         apt)
 
-            curl -fsSL "${REPO_URL}" \
-                -o /tmp/zabbix-release.deb
+            local deb
+            deb="$(mktemp --suffix=.deb)"
 
-            dpkg -i /tmp/zabbix-release.deb
+            curl -fsSL "${REPO_URL}" -o "${deb}"
+            dpkg -i "${deb}"
+            rm -f "${deb}"
 
-            apt update
+            apt-get update
 
             ;;
 
@@ -176,9 +178,7 @@ install_agent() {
 
         apt)
 
-            apt update
-
-            apt install -y zabbix-agent2
+            apt-get install -y zabbix-agent2
             ;;
 
         *)
