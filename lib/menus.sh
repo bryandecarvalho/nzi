@@ -207,11 +207,11 @@ ask_hostname() {
 
                     read -rp "Digite o hostname desejado: " HOSTNAME_ZABBIX
 
-                    if [[ -n "${HOSTNAME_ZABBIX}" ]]; then
+                    if valid_hostname "${HOSTNAME_ZABBIX}"; then
                         break 2
                     fi
 
-                    warning "O hostname não pode ficar vazio."
+                    warning "Hostname inválido: use só letras, números, ponto, espaço, _ e -."
 
                 done
 

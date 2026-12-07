@@ -215,6 +215,26 @@ Para adicionar ou remover um servidor, altere apenas a lista.
 
 ---
 
+# Segurança
+
+O que o NZI faz:
+
+- Baixa o repositório só de `repo.zabbix.com`, por HTTPS; nada roda com `curl | bash`.
+- Libera a porta 10050 no firewall **apenas para os IPs dos servidores Zabbix**.
+- Avisa (instalação e `--troubleshoot`) quando a porta já está aberta para qualquer origem.
+- Valida o Hostname: só letras, números, `.`, espaço, `_` e `-`.
+- Faz backup do arquivo antes de alterar e mantém dono e permissões.
+- Não guarda senha nem chave; `system.run` continua desligado (padrão do Agent2).
+
+Pontos de atenção:
+
+- **Sem criptografia agente ↔ servidor:** o tráfego vai em texto puro; a proteção é a lista de IPs
+  em `Server=`. Para criptografar, configure TLS com PSK no agente e no host do Zabbix.
+- **IPs dos servidores Zabbix** estão em `conf/config.sh`: mantenha o repositório privado.
+- Backups `zabbix_agent2.conf.bak.<data>` ficam em `/etc/zabbix` e não são apagados automaticamente.
+
+---
+
 # Fluxo de Instalação
 
 O NZI executa automaticamente as seguintes etapas:
@@ -292,9 +312,11 @@ Isso facilita futuras atualizações de versões e inclusão de novos sistemas o
 - v1.2.0: Debian 13 / Ubuntu 26.04, firewall no `--reconfigure`, substituição do agente clássico, correções de plugins
 - v1.3.0: `--yes` / `--hostname`, log em `/var/log/nzi.log`, CI com instalação real em contêiner
 - v1.4.0: `--troubleshoot` e `--repair`
+- v1.4.1: validação do Hostname, aviso de porta aberta para todos, seção Segurança
 
 ## Próximos
 
+- TLS com PSK entre agente e servidor
 - Migração para versão LTS do Zabbix (depende da versão dos servidores)
 
 ---
@@ -314,5 +336,5 @@ Nevolus
 Versão atual:
 
 ```
-v1.4.0
+v1.4.1
 ```

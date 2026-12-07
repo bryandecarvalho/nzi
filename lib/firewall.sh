@@ -12,6 +12,20 @@
 # é mantida como está (nada é removido).
 #
 
+port_open_to_all() {
+
+    if command -v firewall-cmd &>/dev/null && systemctl is-active --quiet firewalld 2>/dev/null; then
+        firewall-cmd --list-ports | grep -qw "${ZABBIX_AGENT_PORT}/tcp"
+    elif command -v ufw &>/dev/null; then
+        ufw status | grep -qE "^${ZABBIX_AGENT_PORT}(/tcp)?[[:space:]]+ALLOW[[:space:]]+Anywhere"
+    else
+        return 1
+    fi
+
+}
+
+OPEN_TO_ALL_MSG="Porta ${ZABBIX_AGENT_PORT}/TCP aberta para QUALQUER origem. O agente só responde aos IPs do Server=, mas a porta fica exposta. Para restringir, remova a regra aberta e rode --repair."
+
 configure_firewall() {
 
     local node rule
@@ -29,7 +43,7 @@ configure_firewall() {
 
             if firewall-cmd --list-ports | grep -qw "${ZABBIX_AGENT_PORT}/tcp"; then
 
-                success "Porta ${ZABBIX_AGENT_PORT}/TCP já liberada no firewalld."
+                warning "${OPEN_TO_ALL_MSG}"
 
             elif [[ "${FIREWALL_RESTRICT_TO_NODES}" == "yes" ]]; then
 
@@ -81,7 +95,7 @@ configure_firewall() {
 
             if ufw status | grep -qE "^${ZABBIX_AGENT_PORT}(/tcp)?[[:space:]]+ALLOW[[:space:]]+Anywhere"; then
 
-                success "Porta ${ZABBIX_AGENT_PORT}/TCP já liberada no UFW."
+                warning "${OPEN_TO_ALL_MSG}"
 
             elif [[ "${FIREWALL_RESTRICT_TO_NODES}" == "yes" ]]; then
 

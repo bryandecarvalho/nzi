@@ -69,7 +69,7 @@ chk "Hostname = o escolhido no menu"   "grep -qx 'Hostname=host-escolhido' $T/e.
 chk "Server gravado na instalacao"     "grep -qx 'Server=177.101.144.42,177.101.144.43,177.101.156.68,177.101.156.69' $T/e.conf"
 
 echo "== install.sh: argumentos"
-chk "--version"                "bash \"$R/install.sh\" --version | grep -q '1.4.0'"
+chk "--version"                "bash \"$R/install.sh\" --version | grep -q '1.4.1'"
 chk "--help lista --reconfigure" "bash \"$R/install.sh\" --help | grep -q -- '--reconfigure'"
 chk "opcao invalida falha"     "! bash \"$R/install.sh\" --xyz >/dev/null 2>&1"
 chk "--dry-run sozinho falha"  "! bash \"$R/install.sh\" --dry-run >/dev/null 2>&1"
@@ -111,5 +111,14 @@ chk "versao errada: acusa problema"     "grep -q RC=1 $T/ts2.out && grep -q espe
 sed -i "s/^Server=.*/Server=1.2.3.4/" "$T/ts.conf"; ts 7.4 > "$T/ts3.out" 2>&1
 chk "Server errado: acusa problema"     "grep -q RC=1 $T/ts3.out"
 chk "troubleshoot nao altera arquivo"   "grep -q ^Server=1.2.3.4 $T/ts.conf"
+
+echo "== hostname validado"
+( load; valid_hostname "web-01.cliente_x" && echo A; valid_hostname "a|b" || echo B; valid_hostname "$(printf "h
+AllowKey=system.run[*]")" || echo C; valid_hostname "" || echo D ) > "$T/hn.out" 2>&1
+chk "aceita hostname normal"           "grep -q A $T/hn.out"
+chk "recusa | no hostname"             "grep -q B $T/hn.out"
+chk "recusa quebra de linha (injecao)" "grep -q C $T/hn.out"
+chk "recusa hostname vazio"            "grep -q D $T/hn.out"
+chk "--hostname invalido falha"        "bash \"$R/install.sh\" --yes \"--hostname=a|b\" 2>&1 | grep -q \"Hostname inv\""
 
 echo "----"; echo "PASS=$pass FAIL=$fail"; [[ $fail -eq 0 ]]

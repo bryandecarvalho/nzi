@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.4.1]
+
+### Segurança
+- Hostname validado (letras, números, `.`, espaço, `_`, `-`): antes `|`, `&` ou quebra de linha
+  quebravam o arquivo ou injetavam linhas nele (ex.: `AllowKey=system.run[*]`).
+- Aviso, na instalação e no `--troubleshoot`, quando a porta 10050 está aberta para qualquer origem.
+- README: seção Segurança.
+
 ## [1.4.0]
 
 ### Adicionado

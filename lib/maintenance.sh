@@ -105,6 +105,10 @@ troubleshoot_agent() {
         _bad "Nada escutando na porta ${ZABBIX_AGENT_PORT}/TCP."
     fi
 
+    if port_open_to_all; then
+        warning "${OPEN_TO_ALL_MSG}"
+    fi
+
     # 6. Rede até os servidores (informativo)
     check_connectivity
 
