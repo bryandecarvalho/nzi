@@ -69,7 +69,7 @@ chk "Hostname = o escolhido no menu"   "grep -qx 'Hostname=host-escolhido' $T/e.
 chk "Server gravado na instalacao"     "grep -qx 'Server=177.101.144.42,177.101.144.43,177.101.156.68,177.101.156.69' $T/e.conf"
 
 echo "== install.sh: argumentos"
-chk "--version"                "bash \"$R/install.sh\" --version | grep -q '1.2.0'"
+chk "--version"                "bash \"$R/install.sh\" --version | grep -q '1.3.0'"
 chk "--help lista --reconfigure" "bash \"$R/install.sh\" --help | grep -q -- '--reconfigure'"
 chk "opcao invalida falha"     "! bash \"$R/install.sh\" --xyz >/dev/null 2>&1"
 chk "--dry-run sozinho falha"  "! bash \"$R/install.sh\" --dry-run >/dev/null 2>&1"
@@ -86,5 +86,9 @@ chk "avisa Server em arquivo de Include" "grep -q x.conf $T/inc.out"
 rm "$T/inc/zabbix_agent2.d/x.conf"
 ( load; AGENT_CONF="$T/inc/zabbix_agent2.conf"; check_includes ) > "$T/inc2.out" 2>&1
 chk "sem Include repetido nao avisa" "! grep -q WARN $T/inc2.out"
+
+echo "== --yes / --hostname"
+chk "--hostname sem --yes falha" "! bash \"$R/install.sh\" --hostname=x >/dev/null 2>&1"
+chk "--help lista --yes" "bash \"$R/install.sh\" --help | grep -q -- --yes"
 
 echo "----"; echo "PASS=$pass FAIL=$fail"; [[ $fail -eq 0 ]]

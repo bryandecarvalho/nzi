@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.3.0]
+
+### Adicionado
+- `--yes` e `--hostname=NOME`: instalação completa sem perguntas, para uso em lote.
+- Log de toda execução em `/var/log/nzi.log`.
+- CI no GitHub Actions: shellcheck, testes locais e instalação real em contêineres (`tests/e2e.sh`).
+- README atualizado.
+
 ## [1.2.0]
 
 ### Adicionado

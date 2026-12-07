@@ -1,0 +1,25 @@
+name: CI
+
+on: [push, pull_request]
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: shellcheck (erros)
+        run: shellcheck -S error install.sh conf/*.sh lib/*.sh tests/*.sh
+      - name: testes locais
+        run: bash tests/run_tests.sh
+
+  instalacao:
+    needs: testes
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        imagem: [almalinux:9, rockylinux:9, ubuntu:24.04, debian:12]
+    steps:
+      - uses: actions/checkout@v4
+      - name: instalação em ${{ matrix.imagem }}
+        run: docker run --rm -v "$PWD:/nzi" ${{ matrix.imagem }} bash /nzi/tests/e2e.sh
