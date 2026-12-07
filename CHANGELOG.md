@@ -8,6 +8,9 @@
 - Aviso, na instalação e no `--troubleshoot`, quando a porta 10050 está aberta para qualquer origem.
 - README: seção Segurança.
 
+### Corrigido
+- `install.sh` não vinha executável no clone (`sudo ./install.sh: command not found`): gravado com modo 755 no git.
+
 ## [1.4.0]
 
 ### Adicionado
