@@ -112,13 +112,17 @@ select_install_mode() {
         echo "    • Habilita e inicia o serviço"
         echo
 
-        echo "[2] Ferramentas (Em breve)"
+        echo "[2] Diagnóstico (troubleshoot)"
         echo
-        echo "    • Reconfigurar Agent2"
-        echo "    • Instalar Plugins"
-        echo "    • Atualizar Agent2"
-        echo "    • Configurar Firewall"
-        echo "    • Reiniciar Serviço"
+        echo "    • Verifica versão, serviço, configuração, porta e rede"
+        echo "    • Não altera nada"
+        echo
+
+        echo "[3] Reparar"
+        echo
+        echo "    • Troca o Agent2 de versão errada pela versão certa"
+        echo "    • Reaplica configuração, plugins, firewall e serviço"
+        echo "    • Mantém o Hostname atual"
         echo
 
         echo "[0] Sair"
@@ -136,8 +140,14 @@ select_install_mode() {
 
             2)
 
-                warning "O modo Ferramentas ainda não está disponível. Use --reconfigure para reconfigurar."
-                sleep 2
+                MODE="troubleshoot"
+                break
+                ;;
+
+            3)
+
+                MODE="repair"
+                break
                 ;;
 
             0)

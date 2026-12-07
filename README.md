@@ -23,6 +23,7 @@ Automatize a instalação e configuração do **Zabbix Agent2** em distribuiçõ
 - Firewall liberando a porta 10050 apenas para os servidores Zabbix (também no `--reconfigure`)
 - Instalação sem perguntas (`--yes`), para uso em lote (Ansible, SSH em vários servidores)
 - Log de toda execução em `/var/log/nzi.log`
+- Diagnóstico (`--troubleshoot`) e reparo (`--repair`) de agente com versão errada ou com erro
 - Substitui o Zabbix Agent clássico, se existir (os dois usam a porta 10050)
 - Aviso quando `Server`/`ServerActive` também aparece em `zabbix_agent2.d/*.conf`
 
@@ -72,6 +73,7 @@ nzi
 │   ├── firewall.sh
 │   ├── functions.sh
 │   ├── installer.sh
+│   ├── maintenance.sh
 │   ├── menus.sh
 │   ├── plugins.sh
 │   ├── service.sh
@@ -123,6 +125,37 @@ sudo ./install.sh --yes --hostname=web01      # Hostname definido
 ```
 
 Faz a instalação completa (Agent2, plugins, firewall e serviço) sem nenhuma pergunta.
+
+## Diagnóstico e reparo
+
+```bash
+sudo ./install.sh --troubleshoot             # só verifica, não altera nada
+sudo ./install.sh --repair                   # corrige
+sudo ./install.sh --repair --hostname=web01  # corrige e troca o Hostname
+```
+
+O `--troubleshoot` verifica:
+
+- versão do Agent2 instalada x versão esperada para o sistema
+- Zabbix Agent clássico rodando (disputa a porta 10050)
+- serviço em execução e habilitado na inicialização
+- `Server`/`ServerActive` apontando para DC1 + DC2 e `Hostname` definido
+- arquivo válido (`zabbix_agent2 -T`) e `Server` repetido em `zabbix_agent2.d/*.conf`
+- porta 10050 escutando, conectividade com os servidores e últimos erros do journal
+
+Termina com código 1 se achar problema (útil em lote).
+
+O `--repair`:
+
+1. Guarda o Hostname atual (do Agent2 ou do agente clássico)
+2. Se a versão instalada for outra, faz backup do `zabbix_agent2.conf` e troca pela versão certa;
+   se for a mesma, reinstala o pacote
+3. Reaplica repositório, plugins, configuração, firewall e serviço (desativando o agente clássico)
+4. Roda o diagnóstico no final
+
+> UserParameters personalizados do arquivo antigo ficam no backup (`zabbix_agent2.conf.bak.<data>`).
+
+As duas opções também aparecem no menu da instalação interativa.
 
 ## Log
 
@@ -218,6 +251,7 @@ O projeto é dividido em módulos independentes.
 | firewall.sh | Configuração do Firewall |
 | service.sh | Inicialização do serviço |
 | connectivity.sh | Teste de conectividade com os servidores |
+| maintenance.sh | Diagnóstico (`--troubleshoot`) e reparo (`--repair`) |
 | summary.sh | Resumo da instalação |
 
 ---
@@ -257,10 +291,10 @@ Isso facilita futuras atualizações de versões e inclusão de novos sistemas o
 - v1.1.0: `--reconfigure` / `--dry-run`, DC2, teste de conectividade, firewall por origem
 - v1.2.0: Debian 13 / Ubuntu 26.04, firewall no `--reconfigure`, substituição do agente clássico, correções de plugins
 - v1.3.0: `--yes` / `--hostname`, log em `/var/log/nzi.log`, CI com instalação real em contêiner
+- v1.4.0: `--troubleshoot` e `--repair`
 
 ## Próximos
 
-- Menu Ferramentas (atualizar Agent2, reinstalar plugins, reiniciar serviço)
 - Migração para versão LTS do Zabbix (depende da versão dos servidores)
 
 ---
@@ -280,5 +314,5 @@ Nevolus
 Versão atual:
 
 ```
-v1.3.0
+v1.4.0
 ```

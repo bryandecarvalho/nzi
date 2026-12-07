@@ -7,10 +7,11 @@ Não é site: não tem servidor de publicação, o GitHub é o destino final.
 Stack: Bash 4+ (`set -euo pipefail`), sem dependências além de curl/systemd. Zabbix 7.4 (6.0 LTS em EL7).
 
 ## Pastas
-- `install.sh`: argumentos (`--yes`, `--hostname=`, `--reconfigure`, `--dry-run`) e fluxo principal
+- `install.sh`: argumentos (`--yes`, `--hostname=`, `--reconfigure`, `--dry-run`, `--troubleshoot`, `--repair`) e fluxo principal
 - `conf/config.sh`: versão do script, **`ZABBIX_NODES`** (lista única de IPs dos nós), portas, `LOG_FILE`
 - `conf/repos.sh`: URL do `zabbix-release` por `distro:versão` (conferir com `curl -I` antes de incluir)
-- `lib/`: um módulo por etapa (installer, plugins, configure, firewall, service, connectivity, menus)
+- `lib/`: um módulo por etapa (installer, plugins, configure, firewall, service, connectivity, menus);
+  `maintenance.sh` = diagnóstico (só lê) e reparo (reusa as etapas da instalação)
 - `tests/run_tests.sh`: testes locais com `systemctl` simulado (não toca em servidor)
 - `tests/e2e.sh` + `.github/workflows/ci.yml`: instalação real em contêineres no CI
 
@@ -20,6 +21,7 @@ bash tests/run_tests.sh                 # testes locais (só resumo + falhas)
 sudo ./install.sh                       # instalação interativa
 sudo ./install.sh --yes --hostname=X    # instalação sem perguntas
 sudo ./install.sh --reconfigure [--dry-run]
+sudo ./install.sh --troubleshoot | --repair
 ```
 Publicar: trabalhar em branch, `git push origin <branch>`, PR para `main` (`gh pr create`); o CI precisa
 ficar verde. Versão: `conf/config.sh` (`SCRIPT_VERSION`) + `VERSION` + `CHANGELOG.md` + teste `--version`.
