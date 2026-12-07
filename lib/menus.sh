@@ -136,7 +136,7 @@ select_install_mode() {
 
             2)
 
-                warning "O modo Ferramentas será disponibilizado na versão 1.1.0."
+                warning "O modo Ferramentas ainda não está disponível. Use --reconfigure para reconfigurar."
                 sleep 2
                 ;;
 

@@ -120,32 +120,25 @@ select_plugins() {
 
 install_plugins() {
 
+    local pkg
+    local pkgs=()
+
     info "Instalando plugins..."
 
-    case "${PACKAGE_MANAGER}" in
+    # MySQL e Docker já vêm embutidos no Agent2 (não existe pacote separado).
+    ${INSTALL_POSTGRESQL} && pkgs+=(zabbix-agent2-plugin-postgresql)
+    ${INSTALL_MONGODB}    && pkgs+=(zabbix-agent2-plugin-mongodb)
+    ${INSTALL_MSSQL}      && pkgs+=(zabbix-agent2-plugin-mssql)
 
-        dnf)
+    for pkg in "${pkgs[@]}"; do
 
-            ${INSTALL_POSTGRESQL} && dnf install -y zabbix-agent2-plugin-postgresql
-            ${INSTALL_MYSQL}      && dnf install -y zabbix-agent2-plugin-mysql
-            ${INSTALL_MONGODB}    && dnf install -y zabbix-agent2-plugin-mongodb
-            ${INSTALL_MSSQL}      && dnf install -y zabbix-agent2-plugin-mssql
-            ${INSTALL_DOCKER}     && dnf install -y zabbix-agent2-plugin-docker
+        # Plugin indisponível na versão/distro não pode abortar a instalação.
+        if ! "${PACKAGE_MANAGER/#apt/apt-get}" install -y "${pkg}"; then
+            warning "Plugin ${pkg} não disponível neste sistema. Ignorado."
+        fi
 
-        ;;
+    done
 
-        apt)
-
-            ${INSTALL_POSTGRESQL} && apt install -y zabbix-agent2-plugin-postgresql
-            ${INSTALL_MYSQL}      && apt install -y zabbix-agent2-plugin-mysql
-            ${INSTALL_MONGODB}    && apt install -y zabbix-agent2-plugin-mongodb
-            ${INSTALL_MSSQL}      && apt install -y zabbix-agent2-plugin-mssql
-            ${INSTALL_DOCKER}     && apt install -y zabbix-agent2-plugin-docker
-
-        ;;
-
-    esac
-
-    success "Plugins instalados."
+    success "Plugins processados."
 
 }

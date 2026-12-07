@@ -145,6 +145,25 @@ verify_conf() {
 }
 
 ########################################
+# Avisa se algum arquivo de Include redefine Server/ServerActive
+# (o agente recusa parâmetro repetido e não sobe)
+########################################
+
+check_includes() {
+
+    local found
+
+    found="$(grep -lE '^[[:space:]]*(Server|ServerActive)=' \
+        "$(dirname "${AGENT_CONF}")"/zabbix_agent*.d/*.conf 2>/dev/null || true)"
+
+    if [[ -n "${found}" ]]; then
+        warning "Server/ServerActive também definido em: ${found//$'\n'/, }"
+        warning "Remova de lá, senão o agente pode não iniciar."
+    fi
+
+}
+
+########################################
 # Configuração durante a instalação
 ########################################
 
@@ -152,7 +171,10 @@ configure_agent() {
 
     info "Configurando Zabbix Agent..."
 
-    detect_agent
+    # Na instalação o alvo é sempre o Agent2 recém-instalado (detect_agent
+    # escolheria o agente clássico se ele estivesse rodando).
+    AGENT_SERVICE="zabbix-agent2"
+    AGENT_CONF="${NZI_CONF:-/etc/zabbix/zabbix_agent2.conf}"
 
     backup_conf
 
@@ -170,6 +192,8 @@ configure_agent() {
         cp -p "${BACKUP_FILE}" "${AGENT_CONF}"
         error "Não foi possível gravar Server/ServerActive. Arquivo restaurado do backup."
     fi
+
+    check_includes
 
     success "Arquivo configurado: ${AGENT_CONF}"
 
@@ -205,7 +229,8 @@ reconfigure_agent() {
 
     if [[ "${cur_s}" == "${ZABBIX_SERVER}" && "${cur_sa}" == "${ZABBIX_SERVER_ACTIVE}" ]]; then
 
-        success "O agente já está configurado com os servidores atuais. Nada a fazer."
+        success "O agente já está configurado com os servidores atuais."
+        configure_firewall
         check_connectivity
         return 0
 
@@ -213,6 +238,7 @@ reconfigure_agent() {
 
     if [[ "${DRY_RUN}" == "yes" ]]; then
 
+        check_includes
         warning "Dry-run: nenhuma alteração foi feita."
         return 0
 
@@ -227,6 +253,8 @@ reconfigure_agent() {
         cp -p "${BACKUP_FILE}" "${AGENT_CONF}"
         error "Não foi possível gravar Server/ServerActive. Arquivo restaurado do backup."
     fi
+
+    check_includes
 
     info "Reiniciando ${AGENT_SERVICE}..."
 
@@ -245,6 +273,8 @@ reconfigure_agent() {
     fi
 
     success "Agente reconfigurado e em execução."
+
+    configure_firewall
 
     check_connectivity
 

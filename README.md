@@ -20,7 +20,11 @@ Automatize a instalação e configuração do **Zabbix Agent2** em distribuiçõ
 - Reconfiguração de agente já instalado (`--reconfigure`) com backup e reversão automática
 - Modo `--dry-run` para ver o que seria alterado, sem alterar nada
 - Teste de conectividade com os servidores Zabbix ao final
-- Firewall liberando a porta 10050 apenas para os servidores Zabbix
+- Firewall liberando a porta 10050 apenas para os servidores Zabbix (também no `--reconfigure`)
+- Instalação sem perguntas (`--yes`), para uso em lote (Ansible, SSH em vários servidores)
+- Log de toda execução em `/var/log/nzi.log`
+- Substitui o Zabbix Agent clássico, se existir (os dois usam a porta 10050)
+- Aviso quando `Server`/`ServerActive` também aparece em `zabbix_agent2.d/*.conf`
 
 ---
 
@@ -45,8 +49,10 @@ Automatize a instalação e configuração do **Zabbix Agent2** em distribuiçõ
 | CentOS 7 | 6.0 LTS |
 | Ubuntu 22.04 | 7.4 |
 | Ubuntu 24.04 | 7.4 |
+| Ubuntu 26.04 | 7.4 |
 | Debian 11 | 7.4 |
 | Debian 12 | 7.4 |
+| Debian 13 | 7.4 |
 
 ---
 
@@ -71,6 +77,11 @@ nzi
 │   ├── service.sh
 │   └── summary.sh
 │
+├── tests
+│   ├── run_tests.sh   (testes locais, sem tocar em servidor)
+│   └── e2e.sh         (instalação real em contêiner, usada pelo CI)
+│
+├── .github/workflows/ci.yml
 ├── install.sh
 ├── LICENSE
 └── README.md
@@ -104,6 +115,19 @@ Execute como root:
 sudo ./install.sh
 ```
 
+## Instalação sem perguntas (em lote)
+
+```bash
+sudo ./install.sh --yes                       # Hostname = hostname da máquina
+sudo ./install.sh --yes --hostname=web01      # Hostname definido
+```
+
+Faz a instalação completa (Agent2, plugins, firewall e serviço) sem nenhuma pergunta.
+
+## Log
+
+Toda execução (instalação e `--reconfigure`) é gravada em `/var/log/nzi.log`, além de aparecer na tela.
+
 ---
 
 # Reconfigurar um agente já instalado
@@ -125,7 +149,8 @@ O que o modo `--reconfigure` faz:
 3. Altera **somente** `Server` e `ServerActive` (o `Hostname` não é tocado)
 4. Reinicia o serviço
 5. Se o serviço não voltar, **restaura o backup sozinho**
-6. Testa a conectividade com os servidores Zabbix
+6. Libera a porta 10050 no firewall para todos os servidores (DC1 + DC2)
+7. Testa a conectividade com os servidores Zabbix
 
 Rodar novamente é seguro: se o agente já estiver correto, nada é alterado.
 
@@ -169,11 +194,12 @@ O NZI executa automaticamente as seguintes etapas:
 6. Obtém o repositório adequado
 7. Instala o repositório oficial
 8. Instala o Zabbix Agent2
-9. Instala os plugins oficiais
+9. Instala os plugins oficiais (PostgreSQL, MongoDB e MSSQL; MySQL e Docker já vêm embutidos no Agent2)
 10. Configura o Agent2
 11. Configura o Firewall
-12. Habilita e inicia o serviço
-13. Exibe o resumo da instalação
+12. Desativa o Zabbix Agent clássico, se existir
+13. Habilita e inicia o serviço
+14. Testa a conectividade e exibe o resumo da instalação
 
 ---
 
@@ -191,7 +217,21 @@ O projeto é dividido em módulos independentes.
 | plugins.sh | Instalação dos plugins |
 | firewall.sh | Configuração do Firewall |
 | service.sh | Inicialização do serviço |
+| connectivity.sh | Teste de conectividade com os servidores |
 | summary.sh | Resumo da instalação |
+
+---
+
+# Testes
+
+```bash
+bash tests/run_tests.sh     # testes locais (não toca em servidor)
+```
+
+A cada push o GitHub Actions roda o `shellcheck`, os testes locais e uma
+instalação real em contêineres AlmaLinux 9, Rocky 9, Ubuntu 24.04 e Debian 12
+(`tests/e2e.sh`). O contêiner não tem systemd: serviço e firewall ficam de fora
+desse teste.
 
 ---
 
@@ -211,31 +251,17 @@ Isso facilita futuras atualizações de versões e inclusão de novos sistemas o
 
 # Roadmap
 
-## v1.0.0
+## Feito
 
-- Instalação automática
-- Configuração automática
-- Plugins oficiais
-- Firewall
-- Detecção do Sistema Operacional
-- Detecção do Hostname
-- Catálogo centralizado de repositórios
+- v1.0.0: instalação e configuração automáticas, plugins, firewall, detecção do sistema e do hostname
+- v1.1.0: `--reconfigure` / `--dry-run`, DC2, teste de conectividade, firewall por origem
+- v1.2.0: Debian 13 / Ubuntu 26.04, firewall no `--reconfigure`, substituição do agente clássico, correções de plugins
+- v1.3.0: `--yes` / `--hostname`, log em `/var/log/nzi.log`, CI com instalação real em contêiner
 
-## v1.1.0
+## Próximos
 
-- Menu Ferramentas
-- ✅ Reconfiguração do Agent (`--reconfigure`, `--dry-run`)
-- ✅ Teste de conectividade com os servidores Zabbix
-- ✅ Firewall por origem (somente os servidores Zabbix)
-- Atualização automática
-- Reinstalação de plugins
-- Reinício de serviços
-
-## v1.2.0
-
-- Instalação silenciosa (Silent Mode)
-- Parâmetros via linha de comando
-- Arquivo de resposta
+- Menu Ferramentas (atualizar Agent2, reinstalar plugins, reiniciar serviço)
+- Migração para versão LTS do Zabbix (depende da versão dos servidores)
 
 ---
 
@@ -254,5 +280,5 @@ Nevolus
 Versão atual:
 
 ```
-v1.1.0
+v1.3.0
 ```

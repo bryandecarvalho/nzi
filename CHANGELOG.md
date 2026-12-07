@@ -1,5 +1,27 @@
 # Changelog
 
+## [1.3.0]
+
+### Adicionado
+- `--yes` e `--hostname=NOME`: instalação completa sem perguntas, para uso em lote.
+- Log de toda execução em `/var/log/nzi.log`.
+- CI no GitHub Actions: shellcheck, testes locais e instalação real em contêineres (`tests/e2e.sh`).
+- README atualizado.
+
+## [1.2.0]
+
+### Adicionado
+- Debian 13 e Ubuntu 26.04 (Zabbix 7.4).
+- Aviso quando `Server`/`ServerActive` também aparece em `zabbix_agent*.d/*.conf`.
+- `--reconfigure` agora também libera o firewall para todos os nós (DC1 + DC2).
+
+### Corrigido
+- Plugins nunca eram instalados (`select_plugins` não era chamado); pacotes inexistentes (mysql/docker, embutidos no Agent2) removidos; plugin indisponível não aborta mais.
+- Reexecução falhava em RPM com `zabbix-release` já instalado.
+- Instalação configurava o `zabbix_agentd.conf` quando o agente clássico estava rodando; agora o clássico é parado/desativado (conflito na porta 10050).
+- UFW com regra antiga só do DC1 impedia a liberação dos nós do DC2.
+- `.deb` baixado em caminho fixo do `/tmp`; agora usa `mktemp`. `apt` trocado por `apt-get`.
+
 ## [1.1.0]
 
 ### Adicionado

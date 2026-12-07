@@ -14,7 +14,7 @@
 ########################################
 
 readonly SCRIPT_NAME="Nevolus Zabbix Installer"
-readonly SCRIPT_VERSION="1.1.0"
+readonly SCRIPT_VERSION="1.3.0"
 
 readonly SCRIPT_AUTHOR="Bryan Carvalho"
 readonly SCRIPT_COMPANY="Nevolus"
@@ -103,3 +103,11 @@ BACKUP_FILE=""
 
 MODE="install"
 DRY_RUN="no"
+ASSUME_YES="no"
+HOSTNAME_ARG=""
+
+#
+# Toda execução é registrada aqui (além da tela)
+#
+
+readonly LOG_FILE="/var/log/nzi.log"

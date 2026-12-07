@@ -47,12 +47,15 @@ ${SCRIPT_NAME} ${SCRIPT_VERSION}
 
 Uso:
   sudo ./install.sh                          Instalação completa (interativa)
+  sudo ./install.sh --yes [--hostname=NOME]  Instalação completa sem perguntas (uso em lote)
   sudo ./install.sh --reconfigure            Atualiza Server/ServerActive de um agente já instalado
   sudo ./install.sh --reconfigure --dry-run  Mostra o que seria alterado, sem alterar nada
 
 Opções:
   --reconfigure   Reconfigura o agente existente (backup + reinício + reversão automática)
   --dry-run       Somente com --reconfigure: não altera nada
+  -y, --yes       Instalação completa sem perguntas
+  --hostname=X    Somente com --yes: Hostname do agente (padrão: hostname da máquina)
   -v, --version   Mostra a versão
   -h, --help      Mostra esta ajuda
 
@@ -83,6 +86,14 @@ parse_args() {
                 DRY_RUN="yes"
                 ;;
 
+            -y|--yes)
+                ASSUME_YES="yes"
+                ;;
+
+            --hostname=*)
+                HOSTNAME_ARG="${arg#*=}"
+                ;;
+
             -v|--version)
                 echo "${SCRIPT_NAME} ${SCRIPT_VERSION}"
                 exit 0
@@ -109,6 +120,11 @@ parse_args() {
         exit 1
     fi
 
+    if [[ -n "${HOSTNAME_ARG}" && "${ASSUME_YES}" != "yes" ]]; then
+        echo "--hostname só pode ser usado junto com --yes." >&2
+        exit 1
+    fi
+
 }
 
 ########################################
@@ -120,6 +136,10 @@ main() {
     parse_args "$@"
 
     check_root
+
+    # Tela e log ao mesmo tempo
+    exec > >(tee -a "${LOG_FILE}") 2>&1
+    echo "===== $(date '+%F %T') ${SCRIPT_NAME} ${SCRIPT_VERSION} $* ====="
 
     if [[ "${MODE}" == "reconfigure" ]]; then
 
@@ -133,21 +153,32 @@ main() {
 
     detect_os
 
-    echo
-    read -rp "Continuar com ${OS} ${OS_VERSION}? (S/N): " RESP
+    if [[ "${ASSUME_YES}" == "yes" ]]; then
 
-    if [[ ! "${RESP^^}" =~ ^S$ ]]; then
-        warning "Instalação cancelada pelo usuário."
-        exit 0
+        INSTALL_MODE="Completa"
+        HOSTNAME_ZABBIX="${HOSTNAME_ARG:-$(hostnamectl --static 2>/dev/null || hostname)}"
+
+    else
+
+        echo
+        read -rp "Continuar com ${OS} ${OS_VERSION}? (S/N): " RESP
+
+        if [[ ! "${RESP^^}" =~ ^S$ ]]; then
+            warning "Instalação cancelada pelo usuário."
+            exit 0
+        fi
+
+        select_install_mode
+
+        ask_hostname
+
+        show_summary
+
+        pause
+
     fi
 
-    select_install_mode
-
-    ask_hostname
-
-    show_summary
-
-    pause
+    select_plugins
 
     select_zabbix_version
 

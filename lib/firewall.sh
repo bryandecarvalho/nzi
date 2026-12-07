@@ -79,12 +79,13 @@ configure_firewall() {
 
         if ufw status | grep -qi "Status: active"; then
 
-            if ufw status | grep -q "${ZABBIX_AGENT_PORT}/tcp"; then
+            if ufw status | grep -qE "^${ZABBIX_AGENT_PORT}(/tcp)?[[:space:]]+ALLOW[[:space:]]+Anywhere"; then
 
                 success "Porta ${ZABBIX_AGENT_PORT}/TCP já liberada no UFW."
 
             elif [[ "${FIREWALL_RESTRICT_TO_NODES}" == "yes" ]]; then
 
+                # ufw ignora regra que já existe, então reaplicar é seguro
                 for node in "${ZABBIX_NODES[@]}"; do
                     ufw allow from "${node}" to any port "${ZABBIX_AGENT_PORT}" proto tcp >/dev/null
                 done
