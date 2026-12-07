@@ -95,7 +95,7 @@ echo "== troubleshoot (comandos simulados)"
 ts() {  # $1 = versao instalada simulada
   ( load; export NZI_CONF="$T/ts.conf"; ZV="$1"
     detect_os() { OS=AlmaLinux; OS_VERSION=9; }; select_zabbix_version() { ZABBIX_VERSION=7.4; }
-    systemctl() { [[ "${@: -1}" != zabbix-agent ]]; }   # Agent2 ativo, classico parado
+    systemctl() { [[ "${!#}" != zabbix-agent ]]; }   # Agent2 ativo, classico parado
     zabbix_agent2() { [[ "$1" == -V ]] && echo "zabbix_agent2 (Zabbix) ${ZV}.5"; return 0; }
     ss() { echo "LISTEN 0 4096 *:10050 *:*"; }; journalctl() { :; }; check_connectivity() { :; }
     troubleshoot_agent; echo "RC=$?" )
