@@ -86,6 +86,12 @@ troubleshoot_agent() {
             _bad "Hostname não definido."
         fi
 
+        if [[ -n "$(get_entidade "${AGENT_CONF}")" ]]; then
+            _ok "Entidade: $(get_entidade "${AGENT_CONF}")"
+        else
+            warning "Sem entidade no HostMetadata: o host fica em \"Aguardando cliente\". Corrija com --repair --entidade=<código>."
+        fi
+
         check_includes
 
         if [[ -n "${ver}" ]]; then
@@ -105,8 +111,16 @@ troubleshoot_agent() {
         _bad "Nada escutando na porta ${ZABBIX_AGENT_PORT}/TCP."
     fi
 
+    if port_open_to_all; then
+        warning "${OPEN_TO_ALL_MSG}"
+    fi
+
     # 6. Rede até os servidores (informativo)
     check_connectivity
+
+    if (( NZI_REACHABLE == 0 )); then
+        _bad "Nenhum servidor Zabbix alcançável na porta ${ZABBIX_ACTIVE_PORT} (checks ativos não chegam)."
+    fi
 
     # 7. Erros recentes
     errs="$(journalctl -u zabbix-agent2 -p err -n 5 --no-pager -q 2>/dev/null || true)"
@@ -153,6 +167,9 @@ repair_agent() {
     HOSTNAME_ZABBIX="${HOSTNAME_ARG:-${HOSTNAME_ZABBIX:-$(hostnamectl --static 2>/dev/null || hostname)}}"
 
     info "Hostname mantido: ${HOSTNAME_ZABBIX}"
+
+    # Entidade: a do argumento ou a que já estava no agente
+    ENTIDADE="${ENTIDADE_ARG:-$(get_entidade "${AGENT2_CONF}")}"
 
     # Versão diferente da esperada: remove e instala a certa
     ver="$(agent2_version)"

@@ -207,11 +207,11 @@ ask_hostname() {
 
                     read -rp "Digite o hostname desejado: " HOSTNAME_ZABBIX
 
-                    if [[ -n "${HOSTNAME_ZABBIX}" ]]; then
+                    if valid_hostname "${HOSTNAME_ZABBIX}"; then
                         break 2
                     fi
 
-                    warning "O hostname não pode ficar vazio."
+                    warning "Hostname inválido: use só letras, números, ponto, espaço, _ e -."
 
                 done
 
@@ -223,6 +223,32 @@ ask_hostname() {
                 ;;
 
         esac
+
+    done
+
+}
+
+########################################
+# Entidade (código do cliente no NevolusNOC)
+########################################
+
+ask_entidade() {
+
+    [[ -n "${ENTIDADE}" ]] && return 0
+
+    echo
+    echo "Código da entidade (cliente) no NevolusNOC, ex.: nck"
+    echo "ENTER sem nada: o host vai para \"Aguardando cliente\" no Zabbix."
+
+    while true; do
+
+        read -rp "Entidade: " ENTIDADE
+
+        if [[ -z "${ENTIDADE}" ]] || valid_entidade "${ENTIDADE}"; then
+            break
+        fi
+
+        warning "Código inválido: use a-z, 0-9 e - (de 2 a 32 caracteres)."
 
     done
 

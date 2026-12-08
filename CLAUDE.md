@@ -23,16 +23,22 @@ sudo ./install.sh --yes --hostname=X    # instalação sem perguntas
 sudo ./install.sh --reconfigure [--dry-run]
 sudo ./install.sh --troubleshoot | --repair
 ```
-Publicar: trabalhar em branch, `git push origin <branch>`, PR para `main` (`gh pr create`); o CI precisa
-ficar verde. Versão: `conf/config.sh` (`SCRIPT_VERSION`) + `VERSION` + `CHANGELOG.md` + teste `--version`.
+Publicar (sem perguntar): terminou a correção e os testes passaram → registrar no `CHANGELOG.md`
+(e README/CLAUDE.md se mudar uso ou comandos), commit, `git push origin <branch>` e PR para `main`
+(`gh pr create`). O CI precisa ficar verde; o merge é feito quando o Bryan pedir. Versão: `conf/config.sh` (`SCRIPT_VERSION`) + `VERSION` + `CHANGELOG.md` + teste `--version`.
 Rollback: `git revert` do merge na `main`. No servidor, `--reconfigure` faz backup (`<conf>.bak.<data>`)
 e reverte sozinho se o agente não subir.
+
+## Contrato com o NevolusNOC (autorregistro, NOC 0.7.0)
+- `HostMetadata=nzi linux entidade=<código>;` (o `;` é obrigatório). Código: `^[a-z0-9][a-z0-9-]{1,31}$` (= `NziCode::FORMAT`).
+- Mudou o formato aqui → mudar no NOC (`app/Services/Nzi/NziAutoregService.php`) e vice-versa.
 
 ## Regras
 - Código, mensagens e commits em português.
 - `ServerActive` separado por **ponto e vírgula** (nós do mesmo cluster HA); `Server` por vírgula.
 - Nunca nomes `node01/node02` (resolvem só para o DC1): usar IPs.
 - Plugins com pacote próprio: só PostgreSQL, MongoDB e MSSQL (MySQL e Docker são embutidos no Agent2).
+- Scripts commitados do Windows: `git update-index --chmod=+x <arquivo>` (senão chegam sem permissão de execução).
 - Lógica nova leva teste em `tests/run_tests.sh`. O CI não cobre systemd/firewall: validar numa VM.
 
 ## Pendências

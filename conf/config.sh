@@ -14,7 +14,7 @@
 ########################################
 
 readonly SCRIPT_NAME="Nevolus Zabbix Installer"
-readonly SCRIPT_VERSION="1.4.0"
+readonly SCRIPT_VERSION="1.5.0"
 
 readonly SCRIPT_AUTHOR="Bryan Carvalho"
 readonly SCRIPT_COMPANY="Nevolus"
@@ -105,7 +105,14 @@ MODE="install"
 DRY_RUN="no"
 ASSUME_YES="no"
 HOSTNAME_ARG=""
+ENTIDADE_ARG=""
 
+#
+# Código do cliente (entidade), enviado no HostMetadata para o autorregistro.
+# Mesmo formato do NevolusNOC (NziCode::FORMAT).
+#
+
+ENTIDADE=""
 #
 # Toda execução é registrada aqui (além da tela)
 #

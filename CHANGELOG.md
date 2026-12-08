@@ -1,5 +1,33 @@
 # Changelog
 
+## [1.5.0]
+
+### Adicionado
+- `--entidade=<código>` (e pergunta no menu): grava `HostMetadata=nzi linux entidade=<código>;` para o
+  autorregistro do NevolusNOC (0.7.0) cadastrar o host no grupo do cliente. Sem código, o host vai para
+  "Aguardando cliente". Mesmo formato do NOC: `^[a-z0-9][a-z0-9-]{1,31}$`.
+- `--repair` mantém a entidade já gravada no agente (ou troca com `--entidade=`).
+- `--troubleshoot` mostra a entidade, ou avisa quando não há.
+
+## [1.4.2]
+
+### Corrigido
+- `--troubleshoot` dizia "Nenhum problema" mesmo sem nenhum servidor Zabbix alcançável na 10051: agora conta como problema.
+- Dica de conectividade falava em liberar a 10050; o que falta nesse caso é a saída para os nós na 10051 (com comando `nc` de teste).
+- Separadores apareciam como `▒` em terminal sem UTF-8: usa `=`/`-` nesse caso.
+- README: instalação automática em uma linha (`git clone ... && bash nzi/install.sh --yes`).
+
+## [1.4.1]
+
+### Segurança
+- Hostname validado (letras, números, `.`, espaço, `_`, `-`): antes `|`, `&` ou quebra de linha
+  quebravam o arquivo ou injetavam linhas nele (ex.: `AllowKey=system.run[*]`).
+- Aviso, na instalação e no `--troubleshoot`, quando a porta 10050 está aberta para qualquer origem.
+- README: seção Segurança.
+
+### Corrigido
+- `install.sh` não vinha executável no clone (`sudo ./install.sh: command not found`): gravado com modo 755 no git.
+
 ## [1.4.0]
 
 ### Adicionado
