@@ -105,8 +105,16 @@ troubleshoot_agent() {
         _bad "Nada escutando na porta ${ZABBIX_AGENT_PORT}/TCP."
     fi
 
+    if port_open_to_all; then
+        warning "${OPEN_TO_ALL_MSG}"
+    fi
+
     # 6. Rede até os servidores (informativo)
     check_connectivity
+
+    if (( NZI_REACHABLE == 0 )); then
+        _bad "Nenhum servidor Zabbix alcançável na porta ${ZABBIX_ACTIVE_PORT} (checks ativos não chegam)."
+    fi
 
     # 7. Erros recentes
     errs="$(journalctl -u zabbix-agent2 -p err -n 5 --no-pager -q 2>/dev/null || true)"

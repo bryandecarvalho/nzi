@@ -133,6 +133,11 @@ parse_args() {
         exit 1
     fi
 
+    if [[ -n "${HOSTNAME_ARG}" ]] && ! valid_hostname "${HOSTNAME_ARG}"; then
+        echo "Hostname inválido: use só letras, números, ponto, espaço, _ e - (até 128)." >&2
+        exit 1
+    fi
+
     if [[ -n "${HOSTNAME_ARG}" && "${ASSUME_YES}" != "yes" && "${MODE}" != "repair" ]]; then
         echo "--hostname só pode ser usado junto com --yes ou --repair." >&2
         exit 1
