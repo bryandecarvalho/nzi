@@ -29,6 +29,10 @@ Publicar (sem perguntar): terminou a correção e os testes passaram → registr
 Rollback: `git revert` do merge na `main`. No servidor, `--reconfigure` faz backup (`<conf>.bak.<data>`)
 e reverte sozinho se o agente não subir.
 
+## Contrato com o NevolusNOC (autorregistro, NOC 0.7.0)
+- `HostMetadata=nzi linux entidade=<código>;` (o `;` é obrigatório). Código: `^[a-z0-9][a-z0-9-]{1,31}$` (= `NziCode::FORMAT`).
+- Mudou o formato aqui → mudar no NOC (`app/Services/Nzi/NziAutoregService.php`) e vice-versa.
+
 ## Regras
 - Código, mensagens e commits em português.
 - `ServerActive` separado por **ponto e vírgula** (nós do mesmo cluster HA); `Server` por vírgula.

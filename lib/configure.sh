@@ -175,6 +175,36 @@ valid_hostname() {
 }
 
 ########################################
+# Entidade (código do cliente) e HostMetadata do autorregistro.
+# Contrato com o NevolusNOC: a action "NZI - cliente <código>" casa com
+# "entidade=<código>;" (o ";" evita que "nck" case com "nckx"); sem entidade
+# o host cai em "Aguardando cliente".
+########################################
+
+valid_entidade() {
+
+    [[ "$1" =~ ^[a-z0-9][a-z0-9-]{1,31}$ ]]
+
+}
+
+build_metadata() {
+
+    if [[ -n "${ENTIDADE}" ]]; then
+        echo "nzi linux entidade=${ENTIDADE};"
+    else
+        echo "nzi linux"
+    fi
+
+}
+
+# Entidade já gravada no arquivo (vazio se não houver)
+get_entidade() {
+
+    get_conf_param HostMetadata "$1" | grep -oE 'entidade=[a-z0-9-]+;' | head -n 1 | sed -E 's/^entidade=|;$//g' || true
+
+}
+
+########################################
 # Configuração durante a instalação
 ########################################
 
@@ -202,10 +232,17 @@ configure_agent() {
     set_conf_param "Hostname"     "${host}"                 "${AGENT_CONF}"
     set_conf_param "Server"       "${ZABBIX_SERVER}"        "${AGENT_CONF}"
     set_conf_param "ServerActive" "${ZABBIX_SERVER_ACTIVE}" "${AGENT_CONF}"
+    set_conf_param "HostMetadata" "$(build_metadata)"       "${AGENT_CONF}"
 
     if ! verify_conf; then
         cp -p "${BACKUP_FILE}" "${AGENT_CONF}"
         error "Não foi possível gravar Server/ServerActive. Arquivo restaurado do backup."
+    fi
+
+    if [[ -n "${ENTIDADE}" ]]; then
+        info "Entidade: ${ENTIDADE} (autorregistro no grupo do cliente)"
+    else
+        warning "Sem entidade: o host vai para \"Aguardando cliente\" no Zabbix."
     fi
 
     check_includes

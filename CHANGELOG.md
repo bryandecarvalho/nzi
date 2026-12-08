@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.5.0]
+
+### Adicionado
+- `--entidade=<código>` (e pergunta no menu): grava `HostMetadata=nzi linux entidade=<código>;` para o
+  autorregistro do NevolusNOC (0.7.0) cadastrar o host no grupo do cliente. Sem código, o host vai para
+  "Aguardando cliente". Mesmo formato do NOC: `^[a-z0-9][a-z0-9-]{1,31}$`.
+- `--repair` mantém a entidade já gravada no agente (ou troca com `--entidade=`).
+- `--troubleshoot` mostra a entidade, ou avisa quando não há.
+
 ## [1.4.2]
 
 ### Corrigido

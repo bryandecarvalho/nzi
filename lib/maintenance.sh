@@ -86,6 +86,12 @@ troubleshoot_agent() {
             _bad "Hostname não definido."
         fi
 
+        if [[ -n "$(get_entidade "${AGENT_CONF}")" ]]; then
+            _ok "Entidade: $(get_entidade "${AGENT_CONF}")"
+        else
+            warning "Sem entidade no HostMetadata: o host fica em \"Aguardando cliente\". Corrija com --repair --entidade=<código>."
+        fi
+
         check_includes
 
         if [[ -n "${ver}" ]]; then
@@ -161,6 +167,9 @@ repair_agent() {
     HOSTNAME_ZABBIX="${HOSTNAME_ARG:-${HOSTNAME_ZABBIX:-$(hostnamectl --static 2>/dev/null || hostname)}}"
 
     info "Hostname mantido: ${HOSTNAME_ZABBIX}"
+
+    # Entidade: a do argumento ou a que já estava no agente
+    ENTIDADE="${ENTIDADE_ARG:-$(get_entidade "${AGENT2_CONF}")}"
 
     # Versão diferente da esperada: remove e instala a certa
     ver="$(agent2_version)"

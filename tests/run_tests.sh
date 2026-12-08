@@ -69,7 +69,7 @@ chk "Hostname = o escolhido no menu"   "grep -qx 'Hostname=host-escolhido' $T/e.
 chk "Server gravado na instalacao"     "grep -qx 'Server=177.101.144.42,177.101.144.43,177.101.156.68,177.101.156.69' $T/e.conf"
 
 echo "== install.sh: argumentos"
-chk "--version"                "bash \"$R/install.sh\" --version | grep -q '1.4.2'"
+chk "--version"                "bash \"$R/install.sh\" --version | grep -q '1.5.0'"
 chk "--help lista --reconfigure" "bash \"$R/install.sh\" --help | grep -q -- '--reconfigure'"
 chk "opcao invalida falha"     "! bash \"$R/install.sh\" --xyz >/dev/null 2>&1"
 chk "--dry-run sozinho falha"  "! bash \"$R/install.sh\" --dry-run >/dev/null 2>&1"
@@ -130,5 +130,21 @@ chk "sem servidor alcancavel: acusa problema" "grep -q RC=1 $T/ts4.out"
 ( load; LANG=C; LC_ALL=; LC_CTYPE=; separator ) > "$T/sep.out"
 chk "separador ASCII sem UTF-8"           "grep -q ^=== $T/sep.out"
 chk "separador tem 66 caracteres"         "[[ $(head -1 $T/sep.out | tr -d \"\\n\" | wc -c) -eq 66 ]]"
+
+echo "== entidade / HostMetadata"
+( load; valid_entidade nck && echo A; valid_entidade "NCK" || echo B; valid_entidade "a;b" || echo C; valid_entidade x || echo D
+  ENTIDADE=nck; echo "M1=$(build_metadata)"; ENTIDADE=; echo "M2=$(build_metadata)" ) > "$T/ent.out" 2>&1
+chk "aceita codigo valido"                "grep -q ^A $T/ent.out"
+chk "recusa maiuscula"                    "grep -q ^B $T/ent.out"
+chk "recusa ; no codigo (injecao)"        "grep -q ^C $T/ent.out"
+chk "recusa codigo de 1 caractere"        "grep -q ^D $T/ent.out"
+chk "metadata com entidade e ;"           "grep -qx \"M1=nzi linux entidade=nck;\" $T/ent.out"
+chk "metadata sem entidade"               "grep -qx \"M2=nzi linux\" $T/ent.out"
+printf "HostMetadata=nzi linux entidade=nck-2;
+" > "$T/ent.conf"
+chk "le entidade gravada (repair)"        "[[ $( (load; get_entidade $T/ent.conf) ) == nck-2 ]]"
+cp "$T/ts.conf" "$T/cfg.conf"; ( load; NZI_CONF="$T/cfg.conf"; HOSTNAME_ZABBIX=h1; ENTIDADE=nck; configure_agent ) > /dev/null 2>&1
+chk "configure grava HostMetadata"        "grep -qx \"HostMetadata=nzi linux entidade=nck;\" $T/cfg.conf"
+chk "--entidade invalida falha"           "{ bash \"$R/install.sh\" --yes \"--entidade=A B\"; true; } 2>&1 | grep -q \"Entidade inv\""
 
 echo "----"; echo "PASS=$pass FAIL=$fail"; [[ $fail -eq 0 ]]

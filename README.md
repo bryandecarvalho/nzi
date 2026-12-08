@@ -122,19 +122,35 @@ sudo ./install.sh
 Servidor novo, do zero, em uma linha (como root):
 
 ```bash
-git clone https://github.com/bryandecarvalho/nzi.git && bash nzi/install.sh --yes
+git clone https://github.com/bryandecarvalho/nzi.git && bash nzi/install.sh --yes --entidade=<código>
 ```
 
 Dentro da pasta `nzi`:
 
 ```bash
-sudo ./install.sh --yes                       # Hostname = hostname da máquina
-sudo ./install.sh --yes --hostname=web01      # Hostname definido
+sudo ./install.sh --yes --entidade=nck                   # Hostname = hostname da máquina
+sudo ./install.sh --yes --entidade=nck --hostname=web01  # Hostname definido
 ```
+
+## Entidade (cliente) e autorregistro
+
+O código da entidade é o do cliente no **NevolusNOC** (tela NZI). O agente envia
+`HostMetadata=nzi linux entidade=<código>;` e o Zabbix, pelas actions que o NOC mantém:
+
+- cria o host sozinho no grupo do cliente, com o template do sistema;
+- sem código (ou código sem action), deixa o host em **"Aguardando cliente"**, para escolher o cliente pelo NOC.
+
+Trocar ou corrigir a entidade de um servidor já instalado:
+
+```bash
+sudo ./install.sh --repair --entidade=nck
+```
+
+> O autorregistro usa a porta **10051** (saída do servidor para os nós Zabbix).
 
 Faz a instalação completa sem nenhuma pergunta: repositório, Agent2, plugins, configuração
 (DC1 + DC2), firewall, serviço e teste de conectividade. Depois, confira com
-`sudo ./install.sh --troubleshoot` e cadastre o host no Zabbix com **o mesmo Hostname**.
+`sudo ./install.sh --troubleshoot`. Com `--entidade`, o host aparece sozinho no grupo do cliente no Zabbix.
 
 ## Diagnóstico e reparo
 

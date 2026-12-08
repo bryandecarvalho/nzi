@@ -48,7 +48,8 @@ ${SCRIPT_NAME} ${SCRIPT_VERSION}
 
 Uso:
   sudo ./install.sh                          Instalação completa (interativa)
-  sudo ./install.sh --yes [--hostname=NOME]  Instalação completa sem perguntas (uso em lote)
+  sudo ./install.sh --yes --entidade=COD [--hostname=NOME]
+                                             Instalação completa sem perguntas (uso em lote)
   sudo ./install.sh --troubleshoot           Diagnostica o agente (não altera nada)
   sudo ./install.sh --repair                 Corrige versão errada, configuração, firewall e serviço
   sudo ./install.sh --reconfigure            Atualiza Server/ServerActive de um agente já instalado
@@ -60,6 +61,8 @@ Opções:
   --troubleshoot  Diagnóstico: versão, serviço, configuração, porta, rede e erros recentes
   --repair        Reparo: reinstala na versão certa e reaplica configuração (mantém o Hostname)
   -y, --yes       Instalação completa sem perguntas
+  --entidade=COD  Código do cliente no NevolusNOC (a-z, 0-9, -): o host se cadastra
+                  sozinho no grupo do cliente. Sem ele, vai para "Aguardando cliente"
   --hostname=X    Com --yes ou --repair: Hostname do agente (padrão: hostname da máquina)
   -v, --version   Mostra a versão
   -h, --help      Mostra esta ajuda
@@ -107,6 +110,10 @@ parse_args() {
                 HOSTNAME_ARG="${arg#*=}"
                 ;;
 
+            --entidade=*)
+                ENTIDADE_ARG="${arg#*=}"
+                ;;
+
             -v|--version)
                 echo "${SCRIPT_NAME} ${SCRIPT_VERSION}"
                 exit 0
@@ -132,6 +139,13 @@ parse_args() {
         echo "--dry-run só pode ser usado junto com --reconfigure." >&2
         exit 1
     fi
+
+    if [[ -n "${ENTIDADE_ARG}" ]] && ! valid_entidade "${ENTIDADE_ARG}"; then
+        echo "Entidade inválida: use o código do NevolusNOC (a-z, 0-9 e -, de 2 a 32 caracteres)." >&2
+        exit 1
+    fi
+
+    ENTIDADE="${ENTIDADE_ARG}"
 
     if [[ -n "${HOSTNAME_ARG}" ]] && ! valid_hostname "${HOSTNAME_ARG}"; then
         echo "Hostname inválido: use só letras, números, ponto, espaço, _ e - (até 128)." >&2
@@ -199,6 +213,8 @@ main() {
         run_maintenance_mode
 
         ask_hostname
+
+        ask_entidade
 
         show_summary
 
