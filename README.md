@@ -119,13 +119,17 @@ Execute como root:
 sudo ./install.sh
 ```
 
-Ou já informando o código do cliente (sem a pergunta no menu):
+## Instalação automática (sem perguntas)
+
+Servidor novo, do zero, em uma linha (como root):
 
 ```bash
-sudo ./install.sh --entidade=nck
+git clone https://github.com/bryandecarvalho/nzi.git && bash nzi/install.sh --yes --entidade=nck
 ```
 
-## Instalação sem perguntas (em lote)
+Troque `nck` pelo código do cliente (NOC → Administração → Autorregistro NZI).
+
+Dentro da pasta `nzi`:
 
 ```bash
 sudo ./install.sh --yes --entidade=nck                  # recomendado: já com o código do cliente
@@ -133,7 +137,16 @@ sudo ./install.sh --yes                                 # Hostname = hostname da
 sudo ./install.sh --yes --entidade=nck --hostname=web01 # Hostname definido
 ```
 
-Faz a instalação completa (Agent2, plugins, firewall e serviço) sem nenhuma pergunta.
+Faz a instalação completa sem nenhuma pergunta: repositório, Agent2, plugins, configuração
+(DC1 + DC2), firewall, serviço e teste de conectividade. Depois, confira com
+`sudo ./install.sh --troubleshoot`. O host entra sozinho no Zabbix (autorregistro), no grupo do
+cliente; sem `--entidade`, em "Aguardando cliente".
+
+Interativo, já com o código do cliente (sem a pergunta no menu):
+
+```bash
+sudo ./install.sh --entidade=nck
+```
 
 ## Diagnóstico e reparo
 
@@ -269,6 +282,26 @@ Para adicionar ou remover um servidor, altere apenas a lista.
 
 ---
 
+# Segurança
+
+O que o NZI faz:
+
+- Baixa o repositório só de `repo.zabbix.com`, por HTTPS; nada roda com `curl | bash`.
+- Libera a porta 10050 no firewall **apenas para os IPs dos servidores Zabbix**.
+- Avisa (instalação e `--troubleshoot`) quando a porta já está aberta para qualquer origem.
+- Valida o Hostname: só letras, números, `.`, espaço, `_` e `-`.
+- Faz backup do arquivo antes de alterar e mantém dono e permissões.
+- Não guarda senha nem chave; `system.run` continua desligado (padrão do Agent2).
+
+Pontos de atenção:
+
+- **Sem criptografia agente ↔ servidor:** o tráfego vai em texto puro; a proteção é a lista de IPs
+  em `Server=`. Para criptografar, configure TLS com PSK no agente e no host do Zabbix.
+- **IPs dos servidores Zabbix** estão em `conf/config.sh`: mantenha o repositório privado.
+- Backups `zabbix_agent2.conf.bak.<data>` ficam em `/etc/zabbix` e não são apagados automaticamente.
+
+---
+
 # Fluxo de Instalação
 
 O NZI executa automaticamente as seguintes etapas:
@@ -347,10 +380,12 @@ Isso facilita futuras atualizações de versões e inclusão de novos sistemas o
 - v1.2.0: Debian 13 / Ubuntu 26.04, firewall no `--reconfigure`, substituição do agente clássico, correções de plugins
 - v1.3.0: `--yes` / `--hostname`, log em `/var/log/nzi.log`, CI com instalação real em contêiner
 - v1.4.0: `--troubleshoot` e `--repair`
+- v1.4.1: validação do Hostname, aviso de porta aberta para todos, seção Segurança
 - v1.5.0: código do cliente (`--entidade`) e autorregistro por cliente, `HostMetadata` com o sistema (`so=linux` / `so=windows`), instalador Windows (`windows/install.ps1`)
 
 ## Próximos
 
+- TLS com PSK entre agente e servidor
 - Migração para versão LTS do Zabbix (depende da versão dos servidores)
 - PSK no autorregistro (`--psk-file`)
 
@@ -371,5 +406,5 @@ Nevolus
 Versão atual:
 
 ```
-v1.5.0
+v1.5.1
 ```

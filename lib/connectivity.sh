@@ -16,6 +16,7 @@ check_connectivity() {
 
     local node
     local reachable=0
+    NZI_REACHABLE=0
     local total="${#ZABBIX_NODES[@]}"
 
     info "Testando conectividade com os servidores Zabbix (porta ${ZABBIX_ACTIVE_PORT})..."
@@ -38,13 +39,17 @@ check_connectivity() {
     if (( reachable == 0 )); then
 
         warning "Nenhum servidor Zabbix respondeu em ${ZABBIX_ACTIVE_PORT}."
-        warning "Verifique firewall, rotas e, na AWS, o Security Group (liberar ${ZABBIX_AGENT_PORT}/tcp dos nós)."
+        warning "Checks ativos não vão chegar ao Zabbix. Verifique a SAÍDA deste servidor para os nós na"
+        warning "porta ${ZABBIX_ACTIVE_PORT}/tcp (firewall local, do datacenter ou Security Group da AWS) e se o"
+        warning "nó ativo do Zabbix escuta no IP público. Teste: nc -vz ${ZABBIX_NODES[0]} ${ZABBIX_ACTIVE_PORT}"
 
     else
 
         success "${reachable} de ${total} servidor(es) alcançável(is)."
 
     fi
+
+    NZI_REACHABLE="${reachable}"
 
     return 0
 

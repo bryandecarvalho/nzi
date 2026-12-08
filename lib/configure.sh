@@ -192,6 +192,17 @@ check_includes() {
 }
 
 ########################################
+# Hostname aceito pelo Zabbix: letras, números, ponto, espaço, _ e -.
+# Barra também | & e quebra de linha (injetariam linhas no arquivo do agente).
+########################################
+
+valid_hostname() {
+
+    [[ "$1" =~ ^[A-Za-z0-9._\ -]{1,128}$ ]]
+
+}
+
+########################################
 # Configuração durante a instalação
 ########################################
 
@@ -210,6 +221,10 @@ configure_agent() {
 
     if [[ -z "${host}" ]]; then
         host="$(hostname -f 2>/dev/null || hostname)"
+    fi
+
+    if ! valid_hostname "${host}"; then
+        error "Hostname inválido: '${host}'. Use só letras, números, ponto, espaço, _ e - (até 128)."
     fi
 
     set_conf_param "Hostname"     "${host}"                 "${AGENT_CONF}"
