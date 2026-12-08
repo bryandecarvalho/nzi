@@ -117,14 +117,24 @@ Execute como root:
 sudo ./install.sh
 ```
 
-## Instalação sem perguntas (em lote)
+## Instalação automática (sem perguntas)
+
+Servidor novo, do zero, em uma linha (como root):
+
+```bash
+git clone https://github.com/bryandecarvalho/nzi.git && bash nzi/install.sh --yes
+```
+
+Dentro da pasta `nzi`:
 
 ```bash
 sudo ./install.sh --yes                       # Hostname = hostname da máquina
 sudo ./install.sh --yes --hostname=web01      # Hostname definido
 ```
 
-Faz a instalação completa (Agent2, plugins, firewall e serviço) sem nenhuma pergunta.
+Faz a instalação completa sem nenhuma pergunta: repositório, Agent2, plugins, configuração
+(DC1 + DC2), firewall, serviço e teste de conectividade. Depois, confira com
+`sudo ./install.sh --troubleshoot` e cadastre o host no Zabbix com **o mesmo Hostname**.
 
 ## Diagnóstico e reparo
 

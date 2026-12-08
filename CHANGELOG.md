@@ -6,6 +6,7 @@
 - `--troubleshoot` dizia "Nenhum problema" mesmo sem nenhum servidor Zabbix alcançável na 10051: agora conta como problema.
 - Dica de conectividade falava em liberar a 10050; o que falta nesse caso é a saída para os nós na 10051 (com comando `nc` de teste).
 - Separadores apareciam como `▒` em terminal sem UTF-8: usa `=`/`-` nesse caso.
+- README: instalação automática em uma linha (`git clone ... && bash nzi/install.sh --yes`).
 
 ## [1.4.1]
 
