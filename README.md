@@ -163,6 +163,29 @@ Toda execução (instalação e `--reconfigure`) é gravada em `/var/log/nzi.log
 
 ---
 
+# Windows
+
+Instalador em `windows/install.ps1` (PowerShell 5.1+, como Administrador). Baixa o MSI oficial do Zabbix Agent2 7.4.16 (assinatura conferida), grava `Server`/`ServerActive`/`Hostname`/`HostMetadata`, libera a porta 10050 no Firewall do Windows só para os 4 servidores Zabbix e testa a 10051.
+
+```powershell
+# Simular (não altera nada)
+.\install.ps1 -Entidade nck -DryRun
+
+# Instalar
+.\install.ps1 -Entidade nck
+
+# Hostname próprio e PSK de autorregistro (a chave nunca vai para o repositório)
+.\install.ps1 -Entidade nck -HostName srv01.cliente.com.br -PskIdentity nzi-autoreg -PskFile C:\temp\nzi.psk
+```
+
+- Se o Agent2 já estiver na versão 7.4.16, só a configuração é reaplicada (`-Force` reinstala).
+- Se existir o agente clássico (`Zabbix Agent`), o instalador para: os dois usam a porta 10050.
+- Backup do `zabbix_agent2.conf` antes de alterar; se o serviço não voltar, o backup é restaurado.
+
+O `HostMetadata` segue o mesmo padrão do Linux: `nzi so=windows entidade=<código>;` (Linux: `nzi so=linux ...`). Ver [docs/AUTORREGISTRO.md](docs/AUTORREGISTRO.md).
+
+---
+
 # Reconfigurar um agente já instalado
 
 Para apontar um agente existente para os servidores Zabbix atuais (DC1 + DC2), sem reinstalar:

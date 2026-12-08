@@ -84,7 +84,7 @@ readonly FIREWALL_RESTRICT_TO_NODES="yes"
 # para criar o host sozinho, já com template e grupo. Ver docs/AUTORREGISTRO.md.
 #
 
-readonly ZABBIX_HOST_METADATA="nzi Linux"
+readonly ZABBIX_HOST_METADATA="nzi so=linux"
 
 ########################################
 # Variáveis de Execução
