@@ -68,6 +68,8 @@ printf '# Server=127.0.0.1\nServer=127.0.0.1\nServerActive=127.0.0.1\nHostname=Z
 chk "Hostname = o escolhido no menu"   "grep -qx 'Hostname=host-escolhido' $T/e.conf"
 chk "Server gravado na instalacao"     "grep -qx 'Server=177.101.144.42,177.101.144.43,177.101.156.68,177.101.156.69' $T/e.conf"
 
+chk "HostMetadata para autorregistro"  "grep -qx 'HostMetadata=nzi Linux' $T/e.conf"
+
 echo "== install.sh: argumentos"
 chk "--version"                "bash \"$R/install.sh\" --version | grep -q '1.4.0'"
 chk "--help lista --reconfigure" "bash \"$R/install.sh\" --help | grep -q -- '--reconfigure'"

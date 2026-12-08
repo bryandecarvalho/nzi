@@ -187,6 +187,7 @@ configure_agent() {
     set_conf_param "Hostname"     "${host}"                 "${AGENT_CONF}"
     set_conf_param "Server"       "${ZABBIX_SERVER}"        "${AGENT_CONF}"
     set_conf_param "ServerActive" "${ZABBIX_SERVER_ACTIVE}" "${AGENT_CONF}"
+    set_conf_param "HostMetadata" "${ZABBIX_HOST_METADATA}" "${AGENT_CONF}"
 
     if ! verify_conf; then
         cp -p "${BACKUP_FILE}" "${AGENT_CONF}"

@@ -78,6 +78,14 @@ readonly ZABBIX_ACTIVE_PORT="10051"
 
 readonly FIREWALL_RESTRICT_TO_NODES="yes"
 
+#
+# HostMetadata enviado no autorregistro (checks ativos).
+# A action de autorregistro do Zabbix usa a condição "Host metadata contém nzi"
+# para criar o host sozinho, já com template e grupo. Ver docs/AUTORREGISTRO.md.
+#
+
+readonly ZABBIX_HOST_METADATA="nzi Linux"
+
 ########################################
 # Variáveis de Execução
 ########################################
