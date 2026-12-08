@@ -27,6 +27,7 @@ final_summary() {
 
     print_field "Sistema" "${OS} ${OS_VERSION}"
     print_field "Hostname" "${HOSTNAME_ZABBIX}"
+    print_field "Cliente" "${ENTIDADE:-<nenhum: Aguardando cliente>}"
     print_field "Versão Zabbix" "${ZABBIX_VERSION}"
     print_field "Modo" "${INSTALL_MODE}"
     print_field "Serviço" "${SERVICE_STATUS}"

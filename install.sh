@@ -48,6 +48,7 @@ ${SCRIPT_NAME} ${SCRIPT_VERSION}
 
 Uso:
   sudo ./install.sh                          Instalação completa (interativa)
+  sudo ./install.sh --yes --entidade=nck     Instalação completa sem perguntas, já com o código do cliente
   sudo ./install.sh --yes [--hostname=NOME]  Instalação completa sem perguntas (uso em lote)
   sudo ./install.sh --troubleshoot           Diagnostica o agente (não altera nada)
   sudo ./install.sh --repair                 Corrige versão errada, configuração, firewall e serviço
@@ -55,14 +56,17 @@ Uso:
   sudo ./install.sh --reconfigure --dry-run  Mostra o que seria alterado, sem alterar nada
 
 Opções:
-  --reconfigure   Reconfigura o agente existente (backup + reinício + reversão automática)
-  --dry-run       Somente com --reconfigure: não altera nada
-  --troubleshoot  Diagnóstico: versão, serviço, configuração, porta, rede e erros recentes
-  --repair        Reparo: reinstala na versão certa e reaplica configuração (mantém o Hostname)
-  -y, --yes       Instalação completa sem perguntas
-  --hostname=X    Com --yes ou --repair: Hostname do agente (padrão: hostname da máquina)
-  -v, --version   Mostra a versão
-  -h, --help      Mostra esta ajuda
+  --entidade=<código>  Código do cliente (cadastrado no NOC, em Autorregistro NZI).
+                       O host entra sozinho no grupo do cliente. Sem código, vai
+                       para "Aguardando cliente". Com --reconfigure, troca o código.
+  --reconfigure        Reconfigura o agente existente (backup + reinício + reversão automática)
+  --dry-run            Somente com --reconfigure: não altera nada
+  --troubleshoot       Diagnóstico: versão, serviço, configuração, porta, rede e erros recentes
+  --repair             Reparo: reinstala na versão certa e reaplica configuração (mantém o Hostname)
+  -y, --yes            Instalação completa sem perguntas
+  --hostname=X         Com --yes ou --repair: Hostname do agente (padrão: hostname da máquina)
+  -v, --version        Mostra a versão
+  -h, --help           Mostra esta ajuda
 
 Servidores Zabbix configurados (conf/config.sh):
   Server       = ${ZABBIX_SERVER}
@@ -79,9 +83,23 @@ parse_args() {
 
     local arg
 
-    for arg in "$@"; do
+    while [[ $# -gt 0 ]]; do
+
+        arg="$1"
+        shift
 
         case "${arg}" in
+
+            --entidade=*)
+                ENTIDADE="${arg#*=}"
+                ENTIDADE_SET="yes"
+                ;;
+
+            --entidade)
+                ENTIDADE="${1:-}"
+                ENTIDADE_SET="yes"
+                shift || true
+                ;;
 
             --reconfigure)
                 MODE="reconfigure"
@@ -136,6 +154,14 @@ parse_args() {
     if [[ -n "${HOSTNAME_ARG}" && "${ASSUME_YES}" != "yes" && "${MODE}" != "repair" ]]; then
         echo "--hostname só pode ser usado junto com --yes ou --repair." >&2
         exit 1
+    fi
+
+    if [[ "${ENTIDADE_SET}" == "yes" ]]; then
+        ENTIDADE="${ENTIDADE,,}"
+        if ! valid_entidade "${ENTIDADE}"; then
+            echo "Código de cliente inválido: '${ENTIDADE}'. Use de 2 a 32 caracteres: letras minúsculas, números e hífen (ex.: nck, oab-ba)." >&2
+            exit 1
+        fi
     fi
 
 }
@@ -194,6 +220,10 @@ main() {
         run_maintenance_mode
 
         ask_hostname
+
+        if [[ "${ENTIDADE_SET}" != "yes" ]]; then
+            ask_entidade
+        fi
 
         show_summary
 

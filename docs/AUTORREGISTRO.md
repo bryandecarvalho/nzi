@@ -4,38 +4,49 @@ O NZI grava no agente:
 
 ```
 Hostname=<hostname escolhido na instalação>
-HostMetadata=nzi Linux
+HostMetadata=nzi so=<linux|windows> entidade=<código>;     # sem código: "nzi so=<linux|windows>"
 ```
 
-Ao subir, o agente faz checks ativos nos servidores Zabbix (porta 10051). Se ainda não existe host com aquele `Hostname`, o Zabbix dispara o evento de autorregistro. Uma action com a condição abaixo cria o host sozinho.
+Ao subir, o agente procura o servidor Zabbix ativo na porta **10051**. Se ainda não existe host com aquele `Hostname`, o Zabbix dispara o autorregistro e executa **todas** as actions cujas condições casam com o `HostMetadata`.
 
-## Configuração (uma vez só, no frontend do Zabbix 7.4)
+## Actions (Alertas → Ações → Ações de autorregistro)
 
-**Alertas → Ações → Ações de autorregistro → Criar ação**
+| Action | Condição (Host metadata) | Operações | Quem mantém |
+|---|---|---|---|
+| **NZI - cliente `<código>`** (uma por cliente) | contém `entidade=<código>;` | cria o host, adiciona ao **grupo do cliente** | o **NOC** (Administração → Autorregistro NZI) |
+| **NZI - Linux (template)** | contém `nzi` **e** contém `so=linux` | cria o host, vincula **Linux - CloudOps agent v1**, inventário automático | manual |
+| **NZI - Windows (template)** | contém `nzi` **e** contém `so=windows` | cria o host, vincula **Windows - CloudOps Zabbix Agent**, inventário automático | manual |
+| **NZI - reserva (sem entidade)** | contém `nzi` **e não contém** `entidade=` | cria o host, adiciona ao grupo **Aguardando cliente** | manual |
 
-| Campo | Valor |
-|---|---|
-| Nome | `NZI - autorregistro Linux` |
-| Condição | **Host metadata** *contém* `nzi` |
+Exemplos:
 
-**Operações:**
+- `nzi so=linux entidade=nck;` → grupo da NCK + template Linux.
+- `nzi so=windows` → grupo **Aguardando cliente** + template Windows.
 
-1. **Adicionar host**
-2. **Adicionar aos grupos de hosts:** `Aguardando cliente` (crie o grupo antes). Assim o host novo não cai direto em um cliente sem alguém conferir.
-3. **Associar a templates:** `Linux by Zabbix agent active`. Os checks ativos funcionam mesmo com o firewall do servidor fechado.
-4. (Opcional) **Definir modo de inventário:** Automático.
+Cliente e sistema ficam em actions separadas: cada cliente tem **uma** action só, e mudar um template muda uma action, não todas.
 
 ## Rotina do NOC
 
-1. O técnico instala com o NZI.
-2. Em até 1 a 2 minutos o host aparece no grupo **Aguardando cliente**.
-3. O NOC move o host para o grupo do cliente (no Zabbix ou, quando existir, pelo NOC).
+1. Cadastre o código do cliente no **NOC → Administração → Autorregistro NZI**. O NOC cria a action `NZI - cliente <código>` no Zabbix (e apaga/recria se o código mudar).
+2. O técnico instala com o código: `sudo ./install.sh --entidade=<código>` ou `.\install.ps1 -Entidade <código>`.
+3. Em 1 a 2 minutos o host aparece no grupo do cliente.
+4. Quem foi instalado sem código aparece na mesma tela do NOC, em **Aguardando cliente**; mova para o grupo do cliente no Zabbix.
+5. "Sincronizar tudo" (ou `php artisan noc:nzi-sync`) recria actions que sumiram e apaga as de códigos removidos.
 
-A tela **Hosts → Adicionar host** do NOC continua servindo para cadastrar antes da instalação ou servidores sem o NZI. Se o host já existir com o mesmo `Hostname`, o autorregistro não duplica: ele só aplica as operações da action no host existente.
+A tela **Hosts → Adicionar host** do NOC continua servindo para cadastrar antes da instalação ou servidores sem o NZI. Se o host já existir com o mesmo `Hostname`, o autorregistro não duplica.
+
+## Rede (servidor do cliente)
+
+| Sentido | Porta | Para quê |
+|---|---|---|
+| saída → servidores Zabbix | TCP **10051** | autorregistro (e checks ativos) |
+| entrada ← servidores Zabbix | TCP **10050** | coleta: os templates CloudOps usam checks **passivos** |
+
+No HA do Zabbix só o nó **ativo** escuta a 10051; os outros aparecem fechados, e isso é normal. O agente tenta a lista `ServerActive` até achar o ativo.
 
 ## Segurança
 
-Qualquer máquina que alcance a porta 10051 e envie `HostMetadata` com `nzi` vira host. Para fechar isso:
+Hoje o autorregistro está **sem PSK**: qualquer máquina que alcance a 10051 e envie `nzi` vira host (em "Aguardando cliente", ou no grupo de um cliente se acertar um código). Para fechar:
 
-- **Mais simples:** liberar a 10051 só para os IPs/redes de clientes (já é o caso se o firewall do Zabbix estiver restrito).
-- **Mais forte:** usar PSK no autorregistro (**Administração → Geral → Autorregistro → criptografia PSK**) e gravar a mesma PSK no agente (`TLSConnect`/`TLSAccept`/`TLSPSKIdentity`/`TLSPSKFile`). Isso pode entrar numa versão futura do NZI.
+- ligar a PSK em **Administração → Geral → Autorregistro** (precisa de Super admin);
+- instalar com a mesma PSK no agente (Windows: `-PskIdentity` e `-PskFile`; Linux: próxima versão).

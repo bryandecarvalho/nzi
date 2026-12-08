@@ -134,6 +134,34 @@ get_conf_param() {
 }
 
 ########################################
+# Código do cliente e HostMetadata
+########################################
+
+valid_entidade() {
+
+    [[ "$1" =~ ^[a-z0-9][a-z0-9-]{1,31}$ ]]
+
+}
+
+host_metadata() {
+
+    # O ";" no fim evita que "nck" case também com "nckx".
+    if [[ -n "${ENTIDADE:-}" ]]; then
+        echo "${ZABBIX_HOST_METADATA} entidade=${ENTIDADE};"
+    else
+        echo "${ZABBIX_HOST_METADATA}"
+    fi
+
+}
+
+# Código já gravado no agente (para mostrar e manter no --reconfigure).
+current_entidade() {
+
+    get_conf_param HostMetadata "$1" | sed -n 's/.*entidade=\([a-z0-9-]*\);.*/\1/p'
+
+}
+
+########################################
 # Confere se Server/ServerActive ficaram como esperado
 ########################################
 
@@ -187,7 +215,7 @@ configure_agent() {
     set_conf_param "Hostname"     "${host}"                 "${AGENT_CONF}"
     set_conf_param "Server"       "${ZABBIX_SERVER}"        "${AGENT_CONF}"
     set_conf_param "ServerActive" "${ZABBIX_SERVER_ACTIVE}" "${AGENT_CONF}"
-    set_conf_param "HostMetadata" "${ZABBIX_HOST_METADATA}" "${AGENT_CONF}"
+    set_conf_param "HostMetadata" "$(host_metadata)"        "${AGENT_CONF}"
 
     if ! verify_conf; then
         cp -p "${BACKUP_FILE}" "${AGENT_CONF}"
@@ -214,10 +242,19 @@ reconfigure_agent() {
 
     detect_agent
 
-    local cur_s cur_sa
+    local cur_s cur_sa cur_meta new_meta cur_ent
 
     cur_s="$(get_conf_param Server "${AGENT_CONF}")"
     cur_sa="$(get_conf_param ServerActive "${AGENT_CONF}")"
+    cur_meta="$(get_conf_param HostMetadata "${AGENT_CONF}")"
+    cur_ent="$(current_entidade "${AGENT_CONF}")"
+
+    # Sem --entidade, o código que já está no agente é mantido.
+    if [[ "${ENTIDADE_SET}" == "yes" ]]; then
+        new_meta="$(host_metadata)"
+    else
+        new_meta="${cur_meta}"
+    fi
 
     print_field "Serviço"        "${AGENT_SERVICE}"
     print_field "Arquivo"        "${AGENT_CONF}"
@@ -225,10 +262,14 @@ reconfigure_agent() {
     print_field "Server novo"    "${ZABBIX_SERVER}"
     print_field "Active atual"   "${cur_sa:-<não definido>}"
     print_field "Active novo"    "${ZABBIX_SERVER_ACTIVE}"
+    print_field "Cliente atual"  "${cur_ent:-<nenhum>}"
+    if [[ "${ENTIDADE_SET}" == "yes" ]]; then
+        print_field "Cliente novo" "${ENTIDADE:-<nenhum>}"
+    fi
 
     echo
 
-    if [[ "${cur_s}" == "${ZABBIX_SERVER}" && "${cur_sa}" == "${ZABBIX_SERVER_ACTIVE}" ]]; then
+    if [[ "${cur_s}" == "${ZABBIX_SERVER}" && "${cur_sa}" == "${ZABBIX_SERVER_ACTIVE}" && "${cur_meta}" == "${new_meta}" ]]; then
 
         success "O agente já está configurado com os servidores atuais."
         configure_firewall
@@ -249,6 +290,9 @@ reconfigure_agent() {
 
     set_conf_param "Server"       "${ZABBIX_SERVER}"        "${AGENT_CONF}"
     set_conf_param "ServerActive" "${ZABBIX_SERVER_ACTIVE}" "${AGENT_CONF}"
+    if [[ "${ENTIDADE_SET}" == "yes" ]]; then
+        set_conf_param "HostMetadata" "${new_meta}" "${AGENT_CONF}"
+    fi
 
     if ! verify_conf; then
         cp -p "${BACKUP_FILE}" "${AGENT_CONF}"

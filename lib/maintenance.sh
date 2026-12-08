@@ -154,6 +154,16 @@ repair_agent() {
 
     info "Hostname mantido: ${HOSTNAME_ZABBIX}"
 
+    # Código do cliente atual, para o host não cair em "Aguardando cliente"
+    if [[ "${ENTIDADE_SET}" != "yes" ]]; then
+        for f in "${AGENT2_CONF}" /etc/zabbix/zabbix_agentd.conf /etc/zabbix_agentd.conf; do
+            ENTIDADE="$(current_entidade "${f}")"
+            [[ -n "${ENTIDADE}" ]] && break
+        done
+    fi
+
+    info "Cliente: ${ENTIDADE:-<nenhum>}"
+
     # Versão diferente da esperada: remove e instala a certa
     ver="$(agent2_version)"
 

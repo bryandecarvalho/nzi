@@ -229,6 +229,40 @@ ask_hostname() {
 }
 
 ########################################
+# Código do cliente (entidade)
+########################################
+
+ask_entidade() {
+
+    clear
+    banner
+
+    title "Cliente"
+
+    echo "Código do cliente cadastrado no NOC (Administração > Autorregistro NZI)."
+    echo "Com o código, o host entra sozinho no grupo do cliente."
+    echo "Deixe em branco se não souber: o host vai para \"Aguardando cliente\"."
+    echo
+
+    while true; do
+
+        read -rp "Código do cliente (ex.: nck): " ENTIDADE
+
+        ENTIDADE="${ENTIDADE,,}"
+        ENTIDADE="${ENTIDADE// /}"
+
+        if [[ -z "${ENTIDADE}" ]] || valid_entidade "${ENTIDADE}"; then
+            ENTIDADE_SET="yes"
+            break
+        fi
+
+        warning "Código inválido: use de 2 a 32 caracteres, letras minúsculas, números e hífen."
+
+    done
+
+}
+
+########################################
 # Resumo
 ########################################
 
@@ -243,6 +277,7 @@ show_summary() {
     print_field "Versão"        "${OS_VERSION}"
     print_field "Gerenciador"   "${PACKAGE_MANAGER}"
     print_field "Hostname"      "${HOSTNAME_ZABBIX}"
+    print_field "Cliente"       "${ENTIDADE:-<nenhum: Aguardando cliente>}"
     print_field "Modo"          "${INSTALL_MODE}"
 
     echo

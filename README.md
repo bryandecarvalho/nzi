@@ -1,6 +1,6 @@
 # Nevolus Zabbix Installer (NZI)
 
-Automatize a instalação e configuração do **Zabbix Agent2** em distribuições Linux de forma simples, rápida e padronizada.
+Automatize a instalação e configuração do **Zabbix Agent2** em servidores **Linux e Windows** de forma simples, rápida e padronizada. Com o código do cliente, o servidor entra sozinho no Zabbix, já no grupo do cliente e com o template certo.
 
 ---
 
@@ -26,6 +26,8 @@ Automatize a instalação e configuração do **Zabbix Agent2** em distribuiçõ
 - Diagnóstico (`--troubleshoot`) e reparo (`--repair`) de agente com versão errada ou com erro
 - Substitui o Zabbix Agent clássico, se existir (os dois usam a porta 10050)
 - Aviso quando `Server`/`ServerActive` também aparece em `zabbix_agent2.d/*.conf`
+- Código do cliente (`--entidade`) para o autorregistro: o host entra sozinho no grupo do cliente
+- Instalador para Windows (`windows/install.ps1`)
 
 ---
 
@@ -117,11 +119,18 @@ Execute como root:
 sudo ./install.sh
 ```
 
+Ou já informando o código do cliente (sem a pergunta no menu):
+
+```bash
+sudo ./install.sh --entidade=nck
+```
+
 ## Instalação sem perguntas (em lote)
 
 ```bash
-sudo ./install.sh --yes                       # Hostname = hostname da máquina
-sudo ./install.sh --yes --hostname=web01      # Hostname definido
+sudo ./install.sh --yes --entidade=nck                  # recomendado: já com o código do cliente
+sudo ./install.sh --yes                                 # Hostname = hostname da máquina; host vai para "Aguardando cliente"
+sudo ./install.sh --yes --entidade=nck --hostname=web01 # Hostname definido
 ```
 
 Faz a instalação completa (Agent2, plugins, firewall e serviço) sem nenhuma pergunta.
@@ -163,6 +172,25 @@ Toda execução (instalação e `--reconfigure`) é gravada em `/var/log/nzi.log
 
 ---
 
+# Código do cliente (`--entidade`)
+
+Cada cliente tem um código curto (ex.: `nck`, `oab-ba`), cadastrado no **NOC → Administração → Autorregistro NZI**. Na instalação o código vai para o agente e o Zabbix faz o resto:
+
+| Instalado com | O host entra em | Template |
+|---|---|---|
+| `--entidade=nck` | grupo do cliente dono do código `nck` | pelo sistema: **Linux - CloudOps agent v1** ou **Windows - CloudOps Zabbix Agent** |
+| sem código (Enter no menu) | **Aguardando cliente** (alguém do NOC move depois) | pelo sistema |
+
+- Formato: de 2 a 32 caracteres, letras minúsculas, números e hífen. Maiúsculas viram minúsculas.
+- Sem `--entidade`, o instalador pergunta no menu (pode deixar em branco).
+- O agente envia `HostMetadata=nzi so=linux entidade=nck;` (Windows: `so=windows`). O `;` no fim evita que `nck` case com `nckx`.
+- O NZI não guarda a lista de clientes: só confere o formato. Código que não existe no NOC deixa o host sem grupo de cliente; confira o código antes.
+- Para trocar o cliente de um agente já instalado: `sudo ./install.sh --reconfigure --entidade=novo-codigo`. Sem `--entidade`, o `--reconfigure` mantém o código atual.
+
+Requisitos de rede no servidor do cliente: **saída** TCP 10051 para os servidores Zabbix (autorregistro) e **entrada** TCP 10050 vinda deles (coleta). Detalhes em [docs/AUTORREGISTRO.md](docs/AUTORREGISTRO.md).
+
+---
+
 # Windows
 
 Instalador em `windows/install.ps1` (PowerShell 5.1+, como Administrador). Baixa o MSI oficial do Zabbix Agent2 7.4.16 (assinatura conferida), grava `Server`/`ServerActive`/`Hostname`/`HostMetadata`, libera a porta 10050 no Firewall do Windows só para os 4 servidores Zabbix e testa a 10051.
@@ -196,13 +224,16 @@ sudo ./install.sh --reconfigure --dry-run
 
 # 2) Aplique
 sudo ./install.sh --reconfigure
+
+# Trocar (ou definir) o código do cliente
+sudo ./install.sh --reconfigure --entidade=nck
 ```
 
 O que o modo `--reconfigure` faz:
 
 1. Detecta se o agente é o Agent2 ou o Agent clássico e qual arquivo ele usa
 2. Faz backup do arquivo (`<arquivo>.bak.<data>`), preservando dono e permissões
-3. Altera **somente** `Server` e `ServerActive` (o `Hostname` não é tocado)
+3. Altera `Server` e `ServerActive`; com `--entidade`, também o código do cliente no `HostMetadata` (o `Hostname` não é tocado)
 4. Reinicia o serviço
 5. Se o serviço não voltar, **restaura o backup sozinho**
 6. Libera a porta 10050 no firewall para todos os servidores (DC1 + DC2)
@@ -246,16 +277,17 @@ O NZI executa automaticamente as seguintes etapas:
 2. Detecta a versão do Sistema
 3. Detecta o Hostname
 4. Permite alterar o Hostname (opcional)
-5. Seleciona automaticamente a versão do Zabbix
-6. Obtém o repositório adequado
-7. Instala o repositório oficial
-8. Instala o Zabbix Agent2
-9. Instala os plugins oficiais (PostgreSQL, MongoDB e MSSQL; MySQL e Docker já vêm embutidos no Agent2)
-10. Configura o Agent2
-11. Configura o Firewall
-12. Desativa o Zabbix Agent clássico, se existir
-13. Habilita e inicia o serviço
-14. Testa a conectividade e exibe o resumo da instalação
+5. Pergunta o código do cliente (se não veio `--entidade`; pode ficar em branco)
+6. Seleciona automaticamente a versão do Zabbix
+7. Obtém o repositório adequado
+8. Instala o repositório oficial
+9. Instala o Zabbix Agent2
+10. Instala os plugins oficiais (PostgreSQL, MongoDB e MSSQL; MySQL e Docker já vêm embutidos no Agent2)
+11. Configura o Agent2 (Server, ServerActive, Hostname e HostMetadata)
+12. Configura o Firewall
+13. Desativa o Zabbix Agent clássico, se existir
+14. Habilita e inicia o serviço
+15. Testa a conectividade e exibe o resumo da instalação
 
 ---
 
@@ -315,10 +347,12 @@ Isso facilita futuras atualizações de versões e inclusão de novos sistemas o
 - v1.2.0: Debian 13 / Ubuntu 26.04, firewall no `--reconfigure`, substituição do agente clássico, correções de plugins
 - v1.3.0: `--yes` / `--hostname`, log em `/var/log/nzi.log`, CI com instalação real em contêiner
 - v1.4.0: `--troubleshoot` e `--repair`
+- v1.5.0: código do cliente (`--entidade`) e autorregistro por cliente, `HostMetadata` com o sistema (`so=linux` / `so=windows`), instalador Windows (`windows/install.ps1`)
 
 ## Próximos
 
 - Migração para versão LTS do Zabbix (depende da versão dos servidores)
+- PSK no autorregistro (`--psk-file`)
 
 ---
 
@@ -337,5 +371,5 @@ Nevolus
 Versão atual:
 
 ```
-v1.4.0
+v1.5.0
 ```

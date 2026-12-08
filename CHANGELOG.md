@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.5.0]
+
+### Adicionado
+- `--entidade=<código>`: código do cliente no `HostMetadata` (`nzi so=linux entidade=<código>;`). Com ele o
+  autorregistro do Zabbix coloca o host no grupo do cliente; sem ele, o host vai para "Aguardando cliente".
+  Funciona com `--yes`, no menu interativo e no `--reconfigure` (que troca o código ou mantém o atual).
+- `--repair` mantém o código do cliente já configurado.
+- Instalador Windows (`windows/install.ps1`): MSI oficial do Agent2 7.4.16 com assinatura conferida,
+  `HostMetadata` com `so=windows`, firewall da 10050 só para os servidores Zabbix, `-DryRun` e `-Force`.
+- `docs/AUTORREGISTRO.md`: ações de autorregistro (Linux, Windows e reserva sem código).
+
 ## [1.4.0]
 
 ### Adicionado

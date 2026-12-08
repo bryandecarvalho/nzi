@@ -14,7 +14,7 @@
 ########################################
 
 readonly SCRIPT_NAME="Nevolus Zabbix Installer"
-readonly SCRIPT_VERSION="1.4.0"
+readonly SCRIPT_VERSION="1.5.0"
 
 readonly SCRIPT_AUTHOR="Bryan Carvalho"
 readonly SCRIPT_COMPANY="Nevolus"
@@ -85,6 +85,15 @@ readonly FIREWALL_RESTRICT_TO_NODES="yes"
 #
 
 readonly ZABBIX_HOST_METADATA="nzi so=linux"
+
+#
+# Código do cliente (--entidade=<código> ou pergunta no menu).
+# Vai no HostMetadata como "entidade=<código>;" e a action "NZI - cliente <código>"
+# (criada pelo NOC) põe o host no grupo do cliente. Vazio = "Aguardando cliente".
+#
+
+ENTIDADE=""
+ENTIDADE_SET="no"
 
 ########################################
 # Variáveis de Execução

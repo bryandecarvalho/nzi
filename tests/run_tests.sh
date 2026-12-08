@@ -70,8 +70,28 @@ chk "Server gravado na instalacao"     "grep -qx 'Server=177.101.144.42,177.101.
 
 chk "HostMetadata para autorregistro"  "grep -qx 'HostMetadata=nzi so=linux' $T/e.conf"
 
+echo "== entidade (codigo do cliente)"
+( load; valid_entidade nck && valid_entidade oab-ba && ! valid_entidade 'NCK' && ! valid_entidade 'a' && ! valid_entidade 'nck;x' && ! valid_entidade '-nck' && echo OK ) > "$T/v.out" 2>&1
+chk "formato do codigo validado"       "grep -q OK $T/v.out"
+( load; ENTIDADE=nck; host_metadata ) > "$T/m1.out"
+chk "metadata com entidade e ;"        "grep -qx 'nzi so=linux entidade=nck;' $T/m1.out"
+( load; ENTIDADE=; host_metadata ) > "$T/m2.out"
+chk "metadata sem entidade"            "grep -qx 'nzi so=linux' $T/m2.out"
+printf 'Server=x\nServerActive=x\nHostname=h\n' > "$T/f.conf"
+( load; export NZI_CONF="$T/f.conf"; HOSTNAME_ZABBIX=h; ENTIDADE=nck; ENTIDADE_SET=yes; configure_agent ) > /dev/null 2>&1
+chk "instalacao grava a entidade"      "grep -qx 'HostMetadata=nzi so=linux entidade=nck;' $T/f.conf"
+( load; current_entidade "$T/f.conf" ) > "$T/ce.out"
+chk "le a entidade gravada"            "grep -qx nck $T/ce.out"
+cp -p "$T/f.conf" "$T/f.before"
+( load; export NZI_CONF="$T/f.conf"; DRY_RUN=no; reconfigure_agent ) > /dev/null 2>&1
+chk "--reconfigure sem --entidade mantem o codigo" "grep -qx 'HostMetadata=nzi so=linux entidade=nck;' $T/f.conf"
+( load; export NZI_CONF="$T/f.conf"; DRY_RUN=no; ENTIDADE=oab-ba; ENTIDADE_SET=yes; reconfigure_agent ) > /dev/null 2>&1
+chk "--reconfigure --entidade troca o codigo" "grep -qx 'HostMetadata=nzi so=linux entidade=oab-ba;' $T/f.conf"
+chk "--entidade invalida falha"        "! bash \"$R/install.sh\" --entidade='NCK X' --reconfigure >/dev/null 2>&1"
+chk "--help mostra --entidade"         "bash \"$R/install.sh\" --help | grep -q -- '--entidade'"
+
 echo "== install.sh: argumentos"
-chk "--version"                "bash \"$R/install.sh\" --version | grep -q '1.4.0'"
+chk "--version"                "bash \"$R/install.sh\" --version | grep -q '1.5.0'"
 chk "--help lista --reconfigure" "bash \"$R/install.sh\" --help | grep -q -- '--reconfigure'"
 chk "opcao invalida falha"     "! bash \"$R/install.sh\" --xyz >/dev/null 2>&1"
 chk "--dry-run sozinho falha"  "! bash \"$R/install.sh\" --dry-run >/dev/null 2>&1"
