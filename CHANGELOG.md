@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.6.0]
+
+### Adicionado
+- Release no GitHub a cada tag `vX.Y.Z` (`.github/workflows/release.yml`): `nzi.tar.gz`, `nzi.zip` e `SHA256SUMS`.
+  Instalação sem git: `curl -fsSL .../releases/latest/download/nzi.tar.gz | tar xz && bash nzi/install.sh --yes --entidade=<código>`.
+- Windows: `-Troubleshoot` (diagnóstico, sai com 1 se achar problema) e `-Repair` (versão, configuração, firewall e
+  serviço, mantendo Hostname e código do cliente).
+- `tests/windows_tests.ps1`: testes das funções do instalador Windows, também no CI (pwsh).
+
 ## [1.5.1]
 
 Traz para a `main` as correções 1.4.1 e 1.4.2 (abaixo), feitas em paralelo à 1.5.0.

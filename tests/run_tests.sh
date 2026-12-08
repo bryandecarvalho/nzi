@@ -91,7 +91,7 @@ chk "--entidade invalida falha"        "! bash \"$R/install.sh\" --entidade='NCK
 chk "--help mostra --entidade"         "bash \"$R/install.sh\" --help | grep -q -- '--entidade'"
 
 echo "== install.sh: argumentos"
-chk "--version"                "bash \"$R/install.sh\" --version | grep -q '1.5.1'"
+chk "--version"                "bash \"$R/install.sh\" --version | grep -q '1.6.0'"
 chk "--help lista --reconfigure" "bash \"$R/install.sh\" --help | grep -q -- '--reconfigure'"
 chk "opcao invalida falha"     "! bash \"$R/install.sh\" --xyz >/dev/null 2>&1"
 chk "--dry-run sozinho falha"  "! bash \"$R/install.sh\" --dry-run >/dev/null 2>&1"

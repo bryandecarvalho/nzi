@@ -1,0 +1,44 @@
+name: Release
+
+# Publica o pacote do NZI quando uma tag vX.Y.Z é enviada:
+#   nzi.tar.gz (Linux), nzi.zip (Windows) e SHA256SUMS.
+# Nomes fixos, para o link .../releases/latest/download/nzi.tar.gz sempre apontar para a última.
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  pacote:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: versão da tag = versão do script
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          grep -q "SCRIPT_VERSION=\"${tag}\"" conf/config.sh || { echo "conf/config.sh não está na versão ${tag}"; exit 1; }
+          grep -qx "${tag}" VERSION || { echo "VERSION não está na versão ${tag}"; exit 1; }
+
+      - name: testes
+        run: |
+          bash tests/run_tests.sh
+          pwsh -File tests/windows_tests.ps1
+
+      - name: pacotes
+        run: |
+          mkdir dist
+          git archive --format=tar.gz --prefix=nzi/ -o dist/nzi.tar.gz HEAD
+          git archive --format=zip    --prefix=nzi/ -o dist/nzi.zip    HEAD
+          cd dist && sha256sum nzi.tar.gz nzi.zip > SHA256SUMS && cat SHA256SUMS
+
+      - name: publica
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notas=$(awk -v v="## [${GITHUB_REF_NAME#v}]" '$0==v{p=1;next} /^## \[/{p=0} p' CHANGELOG.md)
+          gh release create "${GITHUB_REF_NAME}" dist/nzi.tar.gz dist/nzi.zip dist/SHA256SUMS \
+            --title "NZI ${GITHUB_REF_NAME}" --notes "${notas:-Veja o CHANGELOG.md}"

@@ -11,6 +11,8 @@ jobs:
         run: shellcheck -S error install.sh conf/*.sh lib/*.sh tests/*.sh
       - name: testes locais
         run: bash tests/run_tests.sh
+      - name: testes do instalador Windows
+        run: pwsh -File tests/windows_tests.ps1
 
   instalacao:
     needs: testes

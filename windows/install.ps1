@@ -24,6 +24,15 @@
 .EXAMPLE
     # Instalar com PSK de autorregistro e hostname escolhido
     .\install.ps1 -Entidade nck -HostName srv01.cliente.com.br -PskIdentity nzi-autoreg -PskFile C:\temp\nzi.psk
+
+.EXAMPLE
+    # Diagnóstico (não altera nada; sai com 1 se achar problema)
+    .\install.ps1 -Troubleshoot
+
+.EXAMPLE
+    # Reparo: reinstala se a versão estiver errada e reaplica configuração, firewall e serviço
+    # (mantém o Hostname e o código do cliente já configurados)
+    .\install.ps1 -Repair
 #>
 [CmdletBinding()]
 param(
@@ -41,7 +50,13 @@ param(
     [switch] $DryRun,
 
     # Reinstala mesmo se o Agent2 já estiver na versão desejada.
-    [switch] $Force
+    [switch] $Force,
+
+    # Diagnóstico: versão, serviço, configuração, porta, firewall, rede e erros recentes. Não altera nada.
+    [switch] $Troubleshoot,
+
+    # Reparo: corrige versão, configuração, firewall e serviço, mantendo Hostname e código do cliente.
+    [switch] $Repair
 )
 
 Set-StrictMode -Version Latest
@@ -51,7 +66,7 @@ $ErrorActionPreference = 'Stop'
 # Configuração (mesma do conf/config.sh)
 ########################################
 
-$NZI_VERSION      = '1.2.0'
+$NZI_VERSION      = '1.6.0'
 $ZABBIX_VERSION   = '7.4'
 $ZABBIX_RELEASE   = '7.4.16'      # mesma versão do servidor
 $ZABBIX_NODES     = @(
@@ -244,6 +259,7 @@ function Test-Connectivity {
         } catch { $open = $false } finally { $c.Dispose() }
         if ($open) { $ok++; Write-Field $n 'aberta (nó ativo)' } else { Write-Field $n 'fechada (standby ou bloqueada)' }
     }
+    $script:noActive = ($ok -eq 0)
     if ($ok -eq 0) {
         Write-Warn2 "Nenhum servidor respondeu na $ACTIVE_PORT. Libere a SAÍDA TCP $ACTIVE_PORT para os IPs acima (firewall/security group); sem isso não há autorregistro."
     } else {
@@ -252,8 +268,102 @@ function Test-Connectivity {
 }
 
 ########################################
+# Diagnóstico e reparo
+########################################
+
+function Get-ConfParam ([string] $key) {
+    if (-not (Test-Path -LiteralPath $CONF_FILE)) { return '' }
+    $re = "^\s*$([regex]::Escape($key))=(.*)$"
+    foreach ($l in (Get-Content -LiteralPath $CONF_FILE)) {
+        if ($l -match $re) { return $Matches[1].Trim() }
+    }
+    return ''
+}
+
+function Get-ConfEntidade {
+    if ((Get-ConfParam 'HostMetadata') -match 'entidade=([a-z0-9-]+);') { return $Matches[1] }
+    return ''
+}
+
+function Invoke-Troubleshoot {
+    $script:problems = 0
+    function Add-Problem ($m) { $script:problems++; Write-Host "[FALHA] $m" -ForegroundColor Red }
+
+    Write-Host ''
+    Write-Host "Nevolus Zabbix Installer $NZI_VERSION (Windows) - diagnóstico" -ForegroundColor White
+
+    $installed = @(Get-InstalledAgent)
+    $agent2  = $installed | Where-Object { $_.DisplayName -like '*2*' } | Select-Object -First 1
+    $classic = $installed | Where-Object { $_.DisplayName -notlike '*2*' } | Select-Object -First 1
+
+    if (-not $agent2) { Add-Problem 'Zabbix Agent2 não está instalado.' }
+    elseif ($agent2.DisplayVersion -notlike "$ZABBIX_RELEASE*") { Add-Problem "Agent2 na versão $($agent2.DisplayVersion); esperada $ZABBIX_RELEASE. Use -Repair." }
+    else { Write-Ok "Agent2 $($agent2.DisplayVersion)" }
+
+    if ($classic) { Add-Problem "Agente clássico instalado ($($classic.DisplayName) $($classic.DisplayVersion)): disputa a porta $AGENT_PORT. Desinstale-o." }
+
+    $svc = Get-Service -Name $SERVICE_NAME -ErrorAction SilentlyContinue
+    if (-not $svc) { Add-Problem "Serviço '$SERVICE_NAME' não existe." }
+    else {
+        if ($svc.Status -ne 'Running') { Add-Problem "Serviço '$SERVICE_NAME' está $($svc.Status)." } else { Write-Ok 'Serviço em execução.' }
+        if ($svc.StartType -ne 'Automatic') { Add-Problem "Serviço não inicia com o Windows (StartType $($svc.StartType))." }
+    }
+
+    if (Test-Path -LiteralPath $CONF_FILE) {
+        $checks = [ordered]@{ Server = $ZABBIX_SERVER; ServerActive = $ZABBIX_SERVER_ACTIVE }
+        foreach ($k in $checks.Keys) {
+            $v = Get-ConfParam $k
+            if ($v -ne $checks[$k]) { Add-Problem "$k = '$v'; esperado '$($checks[$k])'. Use -Repair." } else { Write-Ok "$k correto." }
+        }
+        $hn = Get-ConfParam 'Hostname'
+        if (-not $hn) { Add-Problem 'Hostname vazio no arquivo de configuração.' } else { Write-Field 'Hostname' $hn }
+        $meta = Get-ConfParam 'HostMetadata'
+        Write-Field 'HostMetadata' ($(if ($meta) { $meta } else { '<vazio>' }))
+        if ($meta -notmatch '^nzi so=windows') { Add-Problem 'HostMetadata fora do padrão do NZI: o autorregistro não reconhece o host. Use -Repair.' }
+        elseif (-not (Get-ConfEntidade)) { Write-Warn2 'Sem código do cliente: o host fica em "Aguardando cliente".' }
+    } else {
+        Add-Problem "Arquivo de configuração não encontrado: $CONF_FILE"
+    }
+
+    $listen = Get-NetTCPConnection -LocalPort $AGENT_PORT -State Listen -ErrorAction SilentlyContinue
+    if (-not $listen) { Add-Problem "Nada escutando na porta $AGENT_PORT." } else { Write-Ok "Porta $AGENT_PORT escutando." }
+
+    $rule = Get-NetFirewallRule -DisplayName $FIREWALL_RULE -ErrorAction SilentlyContinue
+    if (-not $rule) { Add-Problem "Regra de firewall '$FIREWALL_RULE' não existe. Use -Repair." }
+    else {
+        $addr = @(($rule | Get-NetFirewallAddressFilter).RemoteAddress)
+        if ($addr -contains 'Any') { Add-Problem "Regra '$FIREWALL_RULE' libera a $AGENT_PORT para qualquer origem." }
+        else { Write-Ok "Firewall: $AGENT_PORT liberada para $($addr -join ', ')" }
+    }
+
+    $before = $script:problems
+    Test-Connectivity
+    if ($script:noActive) { Add-Problem "Nenhum servidor Zabbix respondeu na $ACTIVE_PORT." }
+
+    $log = Join-Path $INSTALL_DIR 'zabbix_agent2.log'
+    if (Test-Path -LiteralPath $log) {
+        $err = Get-Content -LiteralPath $log -Tail 300 | Select-String -Pattern 'fail|error|cannot|denied|rejected' | Select-Object -Last 5
+        if ($err) { Write-Info 'Últimos erros no log do agente:'; $err | ForEach-Object { Write-Host "  $($_.Line)" } }
+    }
+
+    Write-Host ''
+    if ($script:problems -eq 0) { Write-Ok 'Nenhum problema encontrado.'; return 0 }
+    Write-Host "[FALHA] $($script:problems) problema(s) encontrado(s)." -ForegroundColor Red
+    return 1
+}
+
+########################################
 # Execução
 ########################################
+
+if ($Troubleshoot -and ($Repair -or $DryRun)) { Stop-Nzi '-Troubleshoot não pode ser usado com -Repair ou -DryRun.' }
+if ($Troubleshoot) { exit (Invoke-Troubleshoot) }
+
+if ($Repair) {
+    # Mantém o cadastro no Zabbix: Hostname e código do cliente atuais, salvo se informados.
+    if (-not $HostName) { $HostName = Get-ConfParam 'Hostname' }
+    if (-not $Entidade) { $Entidade = Get-ConfEntidade }
+}
 
 if (-not $HostName) { $HostName = Get-DefaultHostName }
 $script:HostName = $HostName
@@ -292,6 +402,12 @@ if ($agent2 -and $agent2.DisplayVersion -like "$ZABBIX_RELEASE*" -and -not $Forc
 Set-AgentConfig
 Set-Firewall
 Test-Service
+
+if ($Repair) {
+    Write-Info 'Reparo aplicado. Conferindo...'
+    exit (Invoke-Troubleshoot)
+}
+
 Test-Connectivity
 
 Write-Host ''

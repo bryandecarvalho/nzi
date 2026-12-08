@@ -95,39 +95,47 @@ nzi
 
 # Como utilizar
 
-Clone o projeto:
+## Baixar (pacote da release, sem git)
+
+Cada versão é publicada em [Releases](https://github.com/bryandecarvalho/nzi/releases) com
+`nzi.tar.gz` (Linux), `nzi.zip` (Windows) e `SHA256SUMS`.
+
+Servidor novo, do zero, em uma linha (como root; troque `nck` pelo código do cliente,
+cadastrado em NOC → Administração → Autorregistro NZI):
+
+```bash
+curl -fsSL https://github.com/bryandecarvalho/nzi/releases/latest/download/nzi.tar.gz | tar xz && bash nzi/install.sh --yes --entidade=nck
+```
+
+Versão fixa, conferindo o hash antes de instalar:
+
+```bash
+V=v1.6.0
+curl -fsSLO https://github.com/bryandecarvalho/nzi/releases/download/$V/nzi.tar.gz
+curl -fsSLO https://github.com/bryandecarvalho/nzi/releases/download/$V/SHA256SUMS
+sha256sum --ignore-missing -c SHA256SUMS && tar xzf nzi.tar.gz && cd nzi
+```
+
+Windows (PowerShell como Administrador):
+
+```powershell
+Invoke-WebRequest https://github.com/bryandecarvalho/nzi/releases/latest/download/nzi.zip -OutFile nzi.zip -UseBasicParsing
+Expand-Archive nzi.zip -DestinationPath . -Force
+powershell -ExecutionPolicy Bypass -File .\nzi\windows\install.ps1 -Entidade nck
+```
+
+Para publicar uma versão: atualize `SCRIPT_VERSION`, `VERSION` e `CHANGELOG.md`, e envie a tag
+(`git tag v1.6.0 && git push origin v1.6.0`). O workflow `release.yml` testa, empacota e publica.
+
+## Pelo git (desenvolvimento)
 
 ```bash
 git clone https://github.com/bryandecarvalho/nzi.git
-```
-
-Entre na pasta:
-
-```bash
 cd nzi
-```
-
-Dê permissão de execução:
-
-```bash
-chmod +x install.sh
-```
-
-Execute como root:
-
-```bash
 sudo ./install.sh
 ```
 
 ## Instalação automática (sem perguntas)
-
-Servidor novo, do zero, em uma linha (como root):
-
-```bash
-git clone https://github.com/bryandecarvalho/nzi.git && bash nzi/install.sh --yes --entidade=nck
-```
-
-Troque `nck` pelo código do cliente (NOC → Administração → Autorregistro NZI).
 
 Dentro da pasta `nzi`:
 
@@ -217,7 +225,17 @@ Instalador em `windows/install.ps1` (PowerShell 5.1+, como Administrador). Baixa
 
 # Hostname próprio e PSK de autorregistro (a chave nunca vai para o repositório)
 .\install.ps1 -Entidade nck -HostName srv01.cliente.com.br -PskIdentity nzi-autoreg -PskFile C:\temp\nzi.psk
+
+# Diagnóstico (não altera nada; termina com código 1 se achar problema)
+.\install.ps1 -Troubleshoot
+
+# Reparo: versão, configuração, firewall e serviço (mantém Hostname e código do cliente)
+.\install.ps1 -Repair
 ```
+
+O `-Troubleshoot` confere: versão do Agent2, agente clássico, serviço (rodando e automático),
+`Server`/`ServerActive`, `Hostname`, `HostMetadata` no padrão do NZI, porta 10050 escutando,
+regra de firewall (avisa se estiver aberta para qualquer origem), conexão na 10051 e últimos erros do log.
 
 - Se o Agent2 já estiver na versão 7.4.16, só a configuração é reaplicada (`-Force` reinstala).
 - Se existir o agente clássico (`Zabbix Agent`), o instalador para: os dois usam a porta 10050.
@@ -382,6 +400,8 @@ Isso facilita futuras atualizações de versões e inclusão de novos sistemas o
 - v1.4.0: `--troubleshoot` e `--repair`
 - v1.4.1: validação do Hostname, aviso de porta aberta para todos, seção Segurança
 - v1.5.0: código do cliente (`--entidade`) e autorregistro por cliente, `HostMetadata` com o sistema (`so=linux` / `so=windows`), instalador Windows (`windows/install.ps1`)
+- v1.5.1: correções 1.4.1 e 1.4.2 (Hostname validado, aviso de porta aberta, diagnóstico da 10051)
+- v1.6.0: pacote da release (`nzi.tar.gz` / `nzi.zip` + `SHA256SUMS`, instalação sem git), `-Troubleshoot` e `-Repair` no Windows
 
 ## Próximos
 
@@ -406,5 +426,5 @@ Nevolus
 Versão atual:
 
 ```
-v1.5.1
+v1.6.0
 ```
