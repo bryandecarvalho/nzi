@@ -413,6 +413,7 @@ Isso facilita futuras atualizações de versões e inclusão de novos sistemas o
 - v1.5.1: correções 1.4.1 e 1.4.2 (Hostname validado, aviso de porta aberta, diagnóstico da 10051)
 - v1.6.0: pacote da release (`nzi.tar.gz` / `nzi.zip` + `SHA256SUMS`, instalação sem git), `-Troubleshoot` e `-Repair` no Windows
 - v1.7.0: interface do instalador (etapas numeradas, saída dos pacotes no log, resumo com próximos passos)
+- v1.7.1: teste de conexão mostra só o nó ativo; nós em standby não aparecem mais como falha
 
 ## Próximos
 
@@ -437,5 +438,5 @@ Nevolus
 Versão atual:
 
 ```
-v1.7.0
+v1.7.1
 ```

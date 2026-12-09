@@ -31,7 +31,11 @@ final_summary() {
     print_field "Cliente"   "${ENTIDADE:-(nenhum) -> grupo \"Aguardando cliente\"}"
     print_field "Sistema"   "${OS} ${OS_VERSION}"
     print_field "Agent2"    "Zabbix ${ZABBIX_VERSION}, serviço ${svc}"
-    print_field "Servidores" "${reach} de ${total} alcançável(is) na ${ZABBIX_ACTIVE_PORT} (só o nó ativo responde)"
+    if (( reach > 0 )); then
+        print_field "Servidores" "conectado ao nó ativo ${NZI_ACTIVE_NODE:-} (os demais ficam em standby)"
+    else
+        print_field "Servidores" "nenhum dos ${total} nós respondeu na ${ZABBIX_ACTIVE_PORT}"
+    fi
     print_field "Log"       "${LOG_FILE}"
 
     echo

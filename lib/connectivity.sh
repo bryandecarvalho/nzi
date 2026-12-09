@@ -17,26 +17,29 @@ check_connectivity() {
     local node
     local reachable=0
     NZI_REACHABLE=0
+    NZI_ACTIVE_NODE=""
     local total="${#ZABBIX_NODES[@]}"
 
     info "Testando conectividade com os servidores Zabbix (porta ${ZABBIX_ACTIVE_PORT})..."
 
+    local up=() down=()
+
     for node in "${ZABBIX_NODES[@]}"; do
 
         if timeout 3 bash -c "exec 3<>/dev/tcp/${node}/${ZABBIX_ACTIVE_PORT}" 2>/dev/null; then
-
-            success "${node}:${ZABBIX_ACTIVE_PORT} alcançável."
+            up+=("${node}")
             reachable=$((reachable + 1))
-
         else
-
-            info "${node}:${ZABBIX_ACTIVE_PORT} sem resposta (nó em standby ou bloqueio de rede)."
-
+            down+=("${node}")
         fi
 
     done
 
     if (( reachable == 0 )); then
+
+        for node in "${down[@]}"; do
+            info "${node}:${ZABBIX_ACTIVE_PORT} sem resposta."
+        done
 
         warning "Nenhum servidor Zabbix respondeu em ${ZABBIX_ACTIVE_PORT}."
         warning "Checks ativos não vão chegar ao Zabbix. Verifique a SAÍDA deste servidor para os nós na"
@@ -45,11 +48,16 @@ check_connectivity() {
 
     else
 
-        success "${reachable} de ${total} servidor(es) alcançável(is)."
+        success "Conexão OK: nó ativo ${up[*]} (porta ${ZABBIX_ACTIVE_PORT})."
+
+        if (( ${#down[@]} > 0 )); then
+            info "Os outros ${#down[@]} de ${total} nós estão em standby (só o nó ativo escuta); o agente troca sozinho se houver failover."
+        fi
 
     fi
 
     NZI_REACHABLE="${reachable}"
+    NZI_ACTIVE_NODE="${up[*]}"
 
     return 0
 

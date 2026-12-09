@@ -66,7 +66,7 @@ $ErrorActionPreference = 'Stop'
 # Configuração (mesma do conf/config.sh)
 ########################################
 
-$NZI_VERSION      = '1.6.0'
+$NZI_VERSION      = '1.7.1'
 $ZABBIX_VERSION   = '7.4'
 $ZABBIX_RELEASE   = '7.4.16'      # mesma versão do servidor
 $ZABBIX_NODES     = @(
@@ -251,19 +251,24 @@ function Test-Service {
 function Test-Connectivity {
     # No HA do Zabbix só o nó ATIVO escuta a 10051; basta um responder.
     Write-Info "Testando a porta $ACTIVE_PORT (checks ativos e autorregistro)..."
-    $ok = 0
+    $up = @(); $down = @()
     foreach ($n in $ZABBIX_NODES) {
         $c = New-Object System.Net.Sockets.TcpClient
         try {
             $open = $c.ConnectAsync($n, $ACTIVE_PORT).Wait(4000) -and $c.Connected
         } catch { $open = $false } finally { $c.Dispose() }
-        if ($open) { $ok++; Write-Field $n 'aberta (nó ativo)' } else { Write-Field $n 'fechada (standby ou bloqueada)' }
+        if ($open) { $up += $n } else { $down += $n }
     }
+    $ok = $up.Count
     $script:noActive = ($ok -eq 0)
     if ($ok -eq 0) {
+        foreach ($n in $down) { Write-Field $n 'sem resposta' }
         Write-Warn2 "Nenhum servidor respondeu na $ACTIVE_PORT. Libere a SAÍDA TCP $ACTIVE_PORT para os IPs acima (firewall/security group); sem isso não há autorregistro."
     } else {
-        Write-Ok 'Conexão com o servidor Zabbix ativo confirmada.'
+        Write-Ok "Conexão OK: nó ativo $($up -join ', ') (porta $ACTIVE_PORT)."
+        if ($down.Count -gt 0) {
+            Write-Info "Os outros $($down.Count) de $($ZABBIX_NODES.Count) nós estão em standby (só o nó ativo escuta); o agente troca sozinho se houver failover."
+        }
     }
 }
 

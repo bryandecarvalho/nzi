@@ -92,7 +92,7 @@ chk "--entidade invalida falha"        "! bash \"$R/install.sh\" --entidade='NCK
 chk "--help mostra --entidade"         "bash \"$R/install.sh\" --help | grep -q -- '--entidade'"
 
 echo "== install.sh: argumentos"
-chk "--version"                "bash \"$R/install.sh\" --version | grep -q '1.7.0'"
+chk "--version"                "bash \"$R/install.sh\" --version | grep -qF \"\$(cat \"$R/VERSION\")\""
 chk "--help lista --reconfigure" "bash \"$R/install.sh\" --help | grep -q -- '--reconfigure'"
 chk "opcao invalida falha"     "! bash \"$R/install.sh\" --xyz >/dev/null 2>&1"
 chk "--dry-run sozinho falha"  "! bash \"$R/install.sh\" --dry-run >/dev/null 2>&1"
@@ -100,6 +100,12 @@ chk "--dry-run sozinho falha"  "! bash \"$R/install.sh\" --dry-run >/dev/null 2>
 echo "== connectivity: nao interrompe e termina com sucesso"
 ( load; check_connectivity ) > "$T/conn.out" 2>&1
 chk "check_connectivity retorna 0" "( load; check_connectivity ) >/dev/null 2>&1"
+# só o 2º nó responde (HA): uma linha OK com o nó ativo, standby sem "sem resposta"
+( load; timeout() { [[ "$4" == *"/${ZABBIX_NODES[1]}/"* ]]; }; check_connectivity; echo "ATIVO=$NZI_ACTIVE_NODE REACH=$NZI_REACHABLE" ) > "$T/conn2.out" 2>&1
+chk "HA: mostra o no ativo"          "grep -q 'Conexão OK: nó ativo' $T/conn2.out && grep -q 'REACH=1' $T/conn2.out"
+chk "HA: standby nao vira falha"     "! grep -q 'sem resposta' $T/conn2.out && grep -q 'standby' $T/conn2.out"
+( load; timeout() { return 1; }; check_connectivity ) > "$T/conn3.out" 2>&1
+chk "nenhum no: lista e avisa"       "grep -q 'sem resposta' $T/conn3.out && grep -q 'Nenhum servidor' $T/conn3.out"
 
 rm -rf "$T"
 echo "== includes: Server repetido em zabbix_agent2.d"

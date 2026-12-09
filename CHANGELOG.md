@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.7.1]
+
+### Interface
+- Teste de conexão: com pelo menos um nó respondendo na 10051, mostra só `Conexão OK: nó ativo <IP>` e uma linha dizendo que os demais estão em standby (antes cada nó em standby aparecia como "sem resposta"). Os nós só são listados um a um quando nenhum responde. Vale para Linux e Windows.
+- Resumo final: "Servidores" passa a mostrar o nó ativo.
+
 ## [1.7.0]
 
 ### Interface
