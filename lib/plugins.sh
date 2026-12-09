@@ -133,12 +133,14 @@ install_plugins() {
     for pkg in "${pkgs[@]}"; do
 
         # Plugin indisponível na versão/distro não pode abortar a instalação.
-        if ! "${PACKAGE_MANAGER/#apt/apt-get}" install -y "${pkg}"; then
+        if DEBIAN_FRONTEND=noninteractive "${PACKAGE_MANAGER/#apt/apt-get}" install -y "${pkg}" >>"$(log_target)" 2>&1; then
+            success "${pkg#zabbix-agent2-plugin-}"
+        else
             warning "Plugin ${pkg} não disponível neste sistema. Ignorado."
         fi
 
     done
 
-    success "Plugins processados."
+    success "Plugins processados (MySQL e Docker já vêm no Agent2)."
 
 }

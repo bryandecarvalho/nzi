@@ -130,15 +130,15 @@ ${REPO_URL}"
             # Da mesma versão: mantém (rpm -Uvh falharia na reexecução).
             if rpm -q zabbix-release &>/dev/null \
                 && [[ "$(rpm -q --qf '%{VERSION}' zabbix-release)" != "${ZABBIX_VERSION}" ]]; then
-                rpm -e --nodeps zabbix-release
+                quiet rpm -e --nodeps zabbix-release
             fi
 
-            rpm -q zabbix-release &>/dev/null || rpm -Uvh "${REPO_URL}"
+            rpm -q zabbix-release &>/dev/null || quiet rpm -Uvh "${REPO_URL}"
 
             if command -v dnf >/dev/null 2>&1; then
-                dnf clean all
+                quiet dnf clean all
             else
-                yum clean all
+                quiet yum clean all
             fi
 
             ;;
@@ -148,11 +148,11 @@ ${REPO_URL}"
             local deb
             deb="$(mktemp --suffix=.deb)"
 
-            curl -fsSL "${REPO_URL}" -o "${deb}"
-            dpkg -i "${deb}"
+            quiet curl -fsSL "${REPO_URL}" -o "${deb}"
+            quiet dpkg -i "${deb}"
             rm -f "${deb}"
 
-            apt-get update
+            quiet apt-get update
 
             ;;
 
@@ -174,17 +174,17 @@ install_agent() {
 
         dnf)
 
-            dnf install -y zabbix-agent2
+            quiet dnf install -y zabbix-agent2
             ;;
 
         yum)
 
-            yum install -y zabbix-agent2
+            quiet yum install -y zabbix-agent2
             ;;
 
         apt)
 
-            apt-get install -y zabbix-agent2
+            quiet env DEBIAN_FRONTEND=noninteractive apt-get install -y zabbix-agent2
             ;;
 
         *)
@@ -194,6 +194,6 @@ install_agent() {
 
     esac
 
-    success "Zabbix Agent2 instalado."
+    success "Zabbix Agent2 instalado ($(zabbix_agent2 -V 2>/dev/null | head -n 1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' || echo "${ZABBIX_VERSION}"))."
 
 }

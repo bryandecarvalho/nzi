@@ -210,6 +210,11 @@ main() {
         INSTALL_MODE="Completa"
         HOSTNAME_ZABBIX="${HOSTNAME_ARG:-$(hostnamectl --static 2>/dev/null || hostname)}"
 
+        echo
+        print_field "Hostname" "${HOSTNAME_ZABBIX}"
+        print_field "Cliente"  "${ENTIDADE:-(nenhum) -> grupo \"Aguardando cliente\"}"
+        print_field "Modo"     "instalação completa, sem perguntas (--yes)"
+
     else
 
         echo
@@ -244,18 +249,27 @@ main() {
     # Instalação
     ####################################
 
+    STEP_TOTAL=7
+
+    step "Repositório oficial do Zabbix ${ZABBIX_VERSION}"
     install_repository
 
+    step "Zabbix Agent2"
     install_agent
 
+    step "Plugins"
     install_plugins
 
+    step "Configuração (Server, ServerActive, Hostname, HostMetadata)"
     configure_agent
 
+    step "Firewall (porta ${ZABBIX_AGENT_PORT} só para os servidores Zabbix)"
     configure_firewall
 
+    step "Serviço"
     start_service
 
+    step "Conexão com os servidores Zabbix"
     check_connectivity
 
     ####################################

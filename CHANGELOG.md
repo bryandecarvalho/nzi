@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.7.0]
+
+### Interface
+- Etapas numeradas (`[3/7] Plugins`) e banner compacto com a versão certa (antes fixo em "v1.0.0").
+- Saída do dnf/apt/rpm vai só para `/var/log/nzi.log`; se um comando falhar, a tela mostra as últimas 15 linhas.
+- Resumo final com o resultado (concluída / sem conexão / serviço inativo) e próximos passos conforme o caso
+  (grupo do cliente ou "Aguardando cliente", porta 10051 de saída, `--troubleshoot`, `--repair`).
+- No `--yes` mostra Hostname, Cliente e Modo antes de começar e não limpa a tela; sem cor fora de terminal ou com `NO_COLOR`.
+
+### Corrigido
+- Linhas separadoras saíam como `�` em terminal UTF-8 (`tr` cortava o `═` ao meio).
+- Mensagem de sucesso com espaço duplicado ("Instalação  com sucesso").
+
 ## [1.6.0]
 
 ### Adicionado

@@ -14,7 +14,7 @@
 ########################################
 
 readonly SCRIPT_NAME="Nevolus Zabbix Installer"
-readonly SCRIPT_VERSION="1.6.0"
+readonly SCRIPT_VERSION="1.7.0"
 
 readonly SCRIPT_AUTHOR="Bryan Carvalho"
 readonly SCRIPT_COMPANY="Nevolus"

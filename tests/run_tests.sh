@@ -22,6 +22,7 @@ load() {
   set +u
   source "$R/conf/config.sh"; source "$R/lib/colors.sh"; source "$R/lib/functions.sh"
   source "$R/lib/configure.sh"; source "$R/lib/connectivity.sh"; source "$R/lib/firewall.sh"; source "$R/lib/maintenance.sh"
+  source "$R/lib/summary.sh"
   set -u
   systemctl() { return 0; }          # stub: nada de systemd real
   sleep() { :; }
@@ -91,7 +92,7 @@ chk "--entidade invalida falha"        "! bash \"$R/install.sh\" --entidade='NCK
 chk "--help mostra --entidade"         "bash \"$R/install.sh\" --help | grep -q -- '--entidade'"
 
 echo "== install.sh: argumentos"
-chk "--version"                "bash \"$R/install.sh\" --version | grep -q '1.6.0'"
+chk "--version"                "bash \"$R/install.sh\" --version | grep -q '1.7.0'"
 chk "--help lista --reconfigure" "bash \"$R/install.sh\" --help | grep -q -- '--reconfigure'"
 chk "opcao invalida falha"     "! bash \"$R/install.sh\" --xyz >/dev/null 2>&1"
 chk "--dry-run sozinho falha"  "! bash \"$R/install.sh\" --dry-run >/dev/null 2>&1"
@@ -152,5 +153,22 @@ chk "sem servidor alcancavel: acusa problema" "grep -q RC=1 $T/ts4.out"
 ( load; LANG=C; LC_ALL=; LC_CTYPE=; separator ) > "$T/sep.out"
 chk "separador ASCII sem UTF-8"           "grep -q ^=== $T/sep.out"
 chk "separador tem 66 caracteres"         "[[ $(head -1 $T/sep.out | tr -d \"\\n\" | wc -c) -eq 66 ]]"
+( load; LANG=C.UTF-8; LC_ALL=C.UTF-8; separator ) > "$T/sepu.out"
+chk "separador UTF-8 inteiro (sem bytes cortados)" "[[ \$(head -1 $T/sepu.out) == \$(printf '═%.0s' {1..66}) ]]"
+
+echo "== interface: quiet e resumo"
+( load; NZI_LOG="$T/q.log"; quiet bash -c 'echo saida-do-pacote'; echo "RC=$?" ) > "$T/q.out" 2>&1
+chk "quiet esconde a saida da tela"       "! grep -q saida-do-pacote $T/q.out && grep -q RC=0 $T/q.out"
+chk "quiet grava a saida no log"          "grep -q saida-do-pacote $T/q.log"
+( load; NZI_LOG="$T/q2.log"; quiet bash -c 'echo deu-ruim; exit 3'; echo "RC=$?" ) > "$T/q2.out" 2>&1
+chk "quiet mostra o erro e devolve o codigo" "grep -q deu-ruim $T/q2.out && grep -q RC=3 $T/q2.out"
+( load; NZI_LOG=/proc/nao-gravavel; quiet true; echo "RC=$?" ) > "$T/q3.out" 2>&1
+chk "quiet sem log gravavel nao reclama"  "grep -qx RC=0 $T/q3.out"
+( load; OS=Ubuntu; OS_VERSION=24.04; ZABBIX_VERSION=7.4; HOSTNAME_ZABBIX=srv1; ENTIDADE=nck; NZI_REACHABLE=1
+  systemctl() { return 0; }; final_summary ) > "$T/fs.out" 2>&1
+chk "resumo: concluido com cliente"       "grep -q 'Instalação concluída' $T/fs.out && grep -q 'código nck' $T/fs.out"
+( load; OS=Ubuntu; OS_VERSION=24.04; ZABBIX_VERSION=7.4; HOSTNAME_ZABBIX=srv1; ENTIDADE=; NZI_REACHABLE=0
+  systemctl() { return 0; }; final_summary ) > "$T/fs2.out" 2>&1
+chk "resumo: sem conexao orienta a 10051" "grep -q 'SAÍDA TCP 10051' $T/fs2.out"
 
 echo "----"; echo "PASS=$pass FAIL=$fail"; [[ $fail -eq 0 ]]

@@ -36,9 +36,18 @@ sep_char() {
 # Separador Principal
 ########################################
 
+# (tr trabalha por byte e quebra caracteres UTF-8 como ═: troca pela expansão do bash)
+repeat_char() {
+
+    local s
+    s="$(printf '%*s' "$2" '')"
+    echo "${s// /$1}"
+
+}
+
 separator() {
 
-    printf '%*s\n' 66 '' | tr ' ' "$(sep_char '═' '=')"
+    repeat_char "$(sep_char '═' '=')" 66
 
 }
 
@@ -48,7 +57,7 @@ separator() {
 
 line() {
 
-    printf '%*s\n' 66 '' | tr ' ' "$(sep_char '─' '-')"
+    repeat_char "$(sep_char '─' '-')" 66
 
 }
 
@@ -67,12 +76,66 @@ title() {
 }
 
 ########################################
+# Etapas numeradas: "[3/7] Instalando o Zabbix Agent2"
+########################################
+
+STEP_N=0
+STEP_TOTAL=0
+
+step() {
+
+    STEP_N=$((STEP_N + 1))
+    echo
+    echo -e "${CYAN}[${STEP_N}/${STEP_TOTAL}]${RESET} ${WHITE}$1${RESET}"
+    line
+
+}
+
+########################################
+# Roda um comando com a saída só no log (/var/log/nzi.log).
+# Se falhar, mostra as últimas linhas na tela e devolve o mesmo código.
+########################################
+
+# Arquivo de log gravável (ou /dev/null, ex.: testes sem root)
+log_target() {
+
+    local f="${NZI_LOG:-${LOG_FILE:-/dev/null}}"   # NZI_LOG: só para testes
+
+    if [[ -w "${f}" ]] || { [[ ! -e "${f}" ]] && [[ -w "$(dirname "${f}")" ]]; }; then
+        echo "${f}"
+    else
+        echo /dev/null
+    fi
+
+}
+
+quiet() {
+
+    local out rc=0
+
+    out="$(mktemp)"
+    "$@" >"${out}" 2>&1 || rc=$?
+
+    { echo "\$ $*"; cat "${out}"; } >>"$(log_target)"
+
+    if (( rc != 0 )); then
+        echo -e "${RED}[ERRO]${RESET} Falhou (código ${rc}): $*"
+        tail -n 15 "${out}" | sed "s/^/    ${DIM}|${RESET} /"
+        echo "    (saída completa em ${LOG_FILE:-tela})"
+    fi
+
+    rm -f "${out}"
+    return "${rc}"
+
+}
+
+########################################
 # Campo formatado
 ########################################
 
 print_field() {
 
-    printf " ✔ %-20s %s\n" "$1" "$2"
+    printf "  %-16s %s\n" "$1" "$2"
 
 }
 
