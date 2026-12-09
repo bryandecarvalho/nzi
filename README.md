@@ -95,19 +95,36 @@ nzi
 
 # Como utilizar
 
-## Baixar (pacote da release, sem git)
+## Baixar (pacote, sem git)
 
-Cada versão é publicada em [Releases](https://github.com/bryandecarvalho/nzi/releases) com
-`nzi.tar.gz` (Linux), `nzi.zip` (Windows) e `SHA256SUMS`.
+O pacote fica espelhado no web do Zabbix, em `https://monitoramento.centralserver.com.br/nzi/`
+(`nzi.tar.gz`, `nzi.zip`, `SHA256SUMS` e `VERSION`). É o único caminho do web aberto fora da VPN.
+A linha pronta de cada cliente está no NOC → Administração → Autorregistro NZI (botões Copiar).
 
-Servidor novo, do zero, em uma linha (como root; troque `nck` pelo código do cliente,
-cadastrado em NOC → Administração → Autorregistro NZI):
+Servidor novo, do zero, em uma linha (como root; troque `nck` pelo código do cliente):
 
 ```bash
-curl -fsSL https://github.com/bryandecarvalho/nzi/releases/latest/download/nzi.tar.gz | tar xz && bash nzi/install.sh --yes --entidade=nck
+curl -fsSL https://monitoramento.centralserver.com.br/nzi/nzi.tar.gz | tar xz && bash nzi/install.sh --yes --entidade=nck
 ```
 
-Versão fixa, conferindo o hash antes de instalar:
+Windows (PowerShell como Administrador):
+
+```powershell
+Invoke-WebRequest https://monitoramento.centralserver.com.br/nzi/nzi.zip -OutFile nzi.zip -UseBasicParsing
+Expand-Archive nzi.zip -DestinationPath . -Force
+powershell -ExecutionPolicy Bypass -File .\nzi\windows\install.ps1 -Entidade nck
+```
+
+Como o espelho funciona:
+
+- Cada versão é publicada em [Releases](https://github.com/bryandecarvalho/nzi/releases) (origem e cópia).
+- Nos 4 nós web, `/usr/local/bin/nzi-mirror` (cron `/etc/cron.d/nzi-mirror`, minuto 23 de cada hora) baixa a
+  última release, confere o `SHA256SUMS` e troca os arquivos em `/var/www/nzi` (log em `/var/log/nzi-mirror.log`).
+  Para publicar na hora: `nzi-mirror` em cada nó.
+- Apache: `/etc/httpd/conf.d/nzi.conf` (`Alias /nzi`, só estáticos, sem listagem).
+- HAProxy (4 nós): `acl nzi_pkg` libera só esses 4 arquivos, com GET/HEAD, para qualquer origem. O resto do web segue restrito à VPN.
+
+Direto do GitHub (se o espelho estiver fora), versão fixa conferindo o hash:
 
 ```bash
 V=v1.6.0
@@ -116,16 +133,9 @@ curl -fsSLO https://github.com/bryandecarvalho/nzi/releases/download/$V/SHA256SU
 sha256sum --ignore-missing -c SHA256SUMS && tar xzf nzi.tar.gz && cd nzi
 ```
 
-Windows (PowerShell como Administrador):
-
-```powershell
-Invoke-WebRequest https://github.com/bryandecarvalho/nzi/releases/latest/download/nzi.zip -OutFile nzi.zip -UseBasicParsing
-Expand-Archive nzi.zip -DestinationPath . -Force
-powershell -ExecutionPolicy Bypass -File .\nzi\windows\install.ps1 -Entidade nck
-```
-
 Para publicar uma versão: atualize `SCRIPT_VERSION`, `VERSION` e `CHANGELOG.md`, e envie a tag
-(`git tag v1.6.0 && git push origin v1.6.0`). O workflow `release.yml` testa, empacota e publica.
+(`git tag v1.6.0 && git push origin v1.6.0`). O workflow `release.yml` testa, empacota e publica;
+o espelho pega a nova versão em até 1 hora.
 
 ## Pelo git (desenvolvimento)
 

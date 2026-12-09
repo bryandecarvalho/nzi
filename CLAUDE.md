@@ -29,6 +29,21 @@ Publicar (sem perguntar): terminou a correção e os testes passaram → registr
 Rollback: `git revert` do merge na `main`. No servidor, `--reconfigure` faz backup (`<conf>.bak.<data>`)
 e reverte sozinho se o agente não subir.
 
+## Distribuição (desde 08/12/2026)
+- Release: tag `vX.Y.Z` → `.github/workflows/release.yml` publica `nzi.tar.gz`, `nzi.zip`, `SHA256SUMS`.
+- Espelho público: `https://monitoramento.centralserver.com.br/nzi/` nos 4 nós web (.144.42/.43, .156.68/.69):
+  `/usr/local/bin/nzi-mirror` + `/etc/cron.d/nzi-mirror` (min 23 de cada hora, confere SHA256) → `/var/www/nzi`;
+  Apache `/etc/httpd/conf.d/nzi.conf` (Alias, só estáticos). Log: `/var/log/nzi-mirror.log`.
+- HAProxy (.144.41, .144.46, .156.74, .156.75): `acl nzi_pkg` no `frontend myfrontend` libera só
+  `/nzi/(nzi.tar.gz|nzi.zip|SHA256SUMS|VERSION)` com GET/HEAD fora da VPN. Backup `haproxy.cfg.bak-<data>-nzi`.
+  Qualquer outro arquivo novo no espelho precisa entrar nessa regex.
+- O NOC (Administração → Autorregistro NZI) gera a linha de instalação com essa URL (`NziAutoregService::PACKAGE_URL`).
+
+## Autorregistro (Zabbix)
+- `HostMetadata=nzi so=linux|windows [entidade=<código>;]`. Actions: "NZI - Linux/Windows (template)" pelo `so=`,
+  "NZI - cliente <código>" (gerenciadas pelo NOC) e "NZI - reserva (sem código válido)" → "Aguardando cliente"
+  (o NOC mantém nela um "não contém" para cada código cadastrado). Não mudar o formato sem mudar as actions.
+
 ## Regras
 - Código, mensagens e commits em português.
 - `ServerActive` separado por **ponto e vírgula** (nós do mesmo cluster HA); `Server` por vírgula.
