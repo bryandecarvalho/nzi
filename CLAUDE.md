@@ -37,6 +37,10 @@ e reverte sozinho se o agente não subir.
 - HAProxy (.144.41, .144.46, .156.74, .156.75): `acl nzi_pkg` no `frontend myfrontend` libera só
   `/nzi/(nzi.tar.gz|nzi.zip|SHA256SUMS|VERSION)` com GET/HEAD fora da VPN. Backup `haproxy.cfg.bak-<data>-nzi`.
   Qualquer outro arquivo novo no espelho precisa entrar nessa regex.
+- Para publicar: SCRIPT_VERSION, VERSION (sem "v"), CHANGELOG e histórico do README na mesma versão; depois da
+  release, rodar `nzi-mirror` nos 4 web para não esperar o cron. Atualizar junto o guia .docx da equipe se a tela mudar.
+- HA: só o nó ativo escuta a 10051; os demais em standby não respondem e isso é normal. `check_connectivity` (e o
+  `Test-Connectivity` do Windows) mostra só o nó ativo e lista os nós um a um apenas quando nenhum responde (v1.7.1).
 - O NOC (Administração → Autorregistro NZI) gera a linha de instalação com essa URL (`NziAutoregService::PACKAGE_URL`).
 
 ## Autorregistro (Zabbix)
